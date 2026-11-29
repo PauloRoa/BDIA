@@ -13,7 +13,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from indexar_corpus import cargar_vectorstore, construir_embeddings
-from recuperacion import K_POR_DEFECTO, PROMPT_TEMPLATE, formatear_contexto
+from recuperacion import K_POR_DEFECTO, formatear_contexto
+from registro_prompts import NOMBRE_PROMPT, construir_registro
 from registro_rag import calcular_costo_tokens, construir_modelo
 
 RUTA_LOGS = Path(__file__).resolve().parents[1] / "docs" / "rag_logs.jsonl"
@@ -120,9 +121,10 @@ def filtrar_documentos_sospechosos(documentos):
     return limpios, descartados
 
 
-def procesar_consulta(pregunta, documentos_recuperados, modelo=None):
+def procesar_consulta(pregunta, documentos_recuperados, modelo=None, registro=None):
     """Procesa una consulta completa bajo un solo trace_id y devuelve (limpios, respuesta).
-    Sin modelo, solo filtra el contexto y la respuesta es None."""
+    Sin modelo, solo filtra el contexto y la respuesta es None. Con modelo, el prompt es la
+    versión aprobada en el registro (por defecto, el del proyecto)."""
     # Se valida antes de abrir el trace_id o gastar una llamada.
     if not isinstance(pregunta, str) or not pregunta.strip():
         raise ValueError("La pregunta no puede estar vacía.")
@@ -160,7 +162,10 @@ def procesar_consulta(pregunta, documentos_recuperados, modelo=None):
         respuesta = None
         if modelo is not None:
             contexto, _ = formatear_contexto(limpios)
-            prompt = PROMPT_TEMPLATE.format(contexto=contexto, pregunta=pregunta)
+            if registro is None:
+                registro = construir_registro()
+            plantilla = registro.activa(NOMBRE_PROMPT)["texto"]
+            prompt = plantilla.format(contexto=contexto, pregunta=pregunta)
             respuesta = modelo.invoke(prompt)
             registrar_consumo(respuesta)
         return limpios, respuesta

@@ -18,7 +18,8 @@ from indexar_corpus import (
     cargar_vectorstore,
     construir_embeddings,
 )
-from recuperacion import K_POR_DEFECTO, PROMPT_TEMPLATE, formatear_contexto
+from recuperacion import K_POR_DEFECTO, formatear_contexto
+from registro_prompts import NOMBRE_PROMPT, construir_registro
 
 RUTA_REGISTROS = Path(__file__).resolve().parents[1] / "docs" / "registros_latencia_costo.jsonl"
 
@@ -55,9 +56,10 @@ def construir_modelo():
     )
 
 
-def registrar_consulta(pregunta, embeddings, vectorstore, modelo, k=K_POR_DEFECTO):
+def registrar_consulta(pregunta, embeddings, vectorstore, modelo, k=K_POR_DEFECTO, registro=None):
     """Corre una consulta RAG real y devuelve el registro con el tiempo de cada
-    etapa, los tokens reales de la respuesta y su costo."""
+    etapa, los tokens reales de la respuesta y su costo. El prompt es la versión
+    aprobada en el registro (por defecto, el del proyecto)."""
     # Se valida antes de gastar llamadas a la API.
     if not isinstance(pregunta, str) or not pregunta.strip():
         raise ValueError("La pregunta no puede estar vacía.")
@@ -77,7 +79,10 @@ def registrar_consulta(pregunta, embeddings, vectorstore, modelo, k=K_POR_DEFECT
         raise ValueError("No se recuperó ningún chunk: ejecuta antes src/indexar_corpus.py.")
 
     contexto, _ = formatear_contexto(chunks)
-    prompt = PROMPT_TEMPLATE.format(contexto=contexto, pregunta=pregunta)
+    if registro is None:
+        registro = construir_registro()
+    plantilla = registro.activa(NOMBRE_PROMPT)["texto"]
+    prompt = plantilla.format(contexto=contexto, pregunta=pregunta)
 
     with medir(tiempos, "generacion"):
         respuesta = modelo.invoke(prompt)

@@ -16,13 +16,16 @@ Detalle del funcionamiento de cada módulo de Proyecto BDIA. La instalación y l
 10. [Evaluación `src/evaluacion_recuperacion.py`](#evaluación-srcevaluacion_recuperacionpy)
 11. [Registro de latencia y costo `src/registro_rag.py`](#registro-de-latencia-y-costo-srcregistro_ragpy)
 12. [Logging y filtro de inyección `src/logging_rag.py`](#logging-y-filtro-de-inyección-srclogging_ragpy)
-13. [Dataset de personalización `src/dataset_tuning.py`](#dataset-de-personalización-srcdataset_tuningpy)
-14. [Manejo de errores](#manejo-de-errores)
-15. [Contenido de `docs/`](#contenido-de-docs)
+13. [Versionado de prompts `src/registro_prompts.py`](#versionado-de-prompts-srcregistro_promptspy)
+14. [Supervisión humana `src/grafo_supervision.py`](#supervisión-humana-srcgrafo_supervisionpy)
+15. [Matriz de riesgos `src/matriz_riesgos.py`](#matriz-de-riesgos-srcmatriz_riesgospy)
+16. [Dataset de personalización `src/dataset_tuning.py`](#dataset-de-personalización-srcdataset_tuningpy)
+17. [Manejo de errores](#manejo-de-errores)
+18. [Contenido de `docs/`](#contenido-de-docs)
 
 ## Alcance
 
-Repositorio del proyecto de la especialización en IA avanzada (Skillnest / Accenture). Contiene un cliente Python para la API de Google Gemini que arma las peticiones, clasifica los errores del proveedor, reintenta automáticamente los que son momentáneos con backoff exponencial y registra el costo de cada operación. Incluye además un flujo orquestado con LangChain que clasifica cada solicitud según el alcance del servicio y, si describe un negocio, genera en tres pasos encadenados el script de creación de una base de datos PostgreSQL nueva, con respaldos ante fallos en cada ruta. Un agente con herramientas y memoria por sesión responde consultas de modelado, con aprobación humana para su única acción de riesgo alto y un registro de trazas de cada interacción. Un índice vectorial de buenas prácticas de modelado en PostgreSQL, con los documentos divididos en chunks y sus embeddings de Gemini, se guarda en Chroma. Un flujo de recuperación consulta ese índice, arma un prompt con los fragmentos más relevantes numerados y obtiene una respuesta que cita su fuente. Un conjunto de preguntas con sus fragmentos relevantes etiquetados mide la precisión y el recall de esa recuperación y guarda el registro de cada corrida. Otro script mide la latencia de cada etapa del flujo RAG completo y registra los tokens y el costo reales de cada consulta. Un módulo de instrumentación registra cada consulta del flujo RAG como eventos JSON con un identificador de traza, registra el consumo de tokens, descarta del contexto los documentos con intentos de inyección de prompt y bloquea las preguntas con esos intentos. Un conjunto de ejemplos de entrada y salida para personalizar un modelo con PEFT, con su balance por tipo de relación y su validación, se prepara sin llamadas a la API. Completan el repositorio un pipeline de limpieza y tokenización de texto con métricas de precisión, cobertura y F1 para comparar las respuestas del modelo con referencias propias, una revisión manual de esas respuestas con sus límites documentados, la comparación de modelos candidatos, el registro de la decisión de arquitectura sobre el modelo utilizado y un banco de prompts de sistema con salida JSON estructurada, validado por consistencia.
+Repositorio del proyecto de la especialización en IA avanzada (Skillnest / Accenture). Contiene un cliente Python para la API de Google Gemini que arma las peticiones, clasifica los errores del proveedor, reintenta automáticamente los que son momentáneos con backoff exponencial y registra el costo de cada operación. Incluye además un flujo orquestado con LangChain que clasifica cada solicitud según el alcance del servicio y, si describe un negocio, genera en tres pasos encadenados el script de creación de una base de datos PostgreSQL nueva, con respaldos ante fallos en cada ruta. Un agente con herramientas y memoria por sesión responde consultas de modelado, con aprobación humana para su única acción de riesgo alto y un registro de trazas de cada interacción. Un índice vectorial de buenas prácticas de modelado en PostgreSQL, con los documentos divididos en chunks y sus embeddings de Gemini, se guarda en Chroma. Un flujo de recuperación consulta ese índice, arma un prompt con los fragmentos más relevantes numerados y obtiene una respuesta que cita su fuente. Un conjunto de preguntas con sus fragmentos relevantes etiquetados mide la precisión y el recall de esa recuperación y guarda el registro de cada corrida. Otro script mide la latencia de cada etapa del flujo RAG completo y registra los tokens y el costo reales de cada consulta. Un módulo de instrumentación registra cada consulta del flujo RAG como eventos JSON con un identificador de traza, registra el consumo de tokens, descarta del contexto los documentos con intentos de inyección de prompt y bloquea las preguntas con esos intentos. Un registro de versiones del prompt del RAG identifica cada versión con una huella de su texto y muestra qué cambió entre ellas; un grafo con un punto de supervisión humana guarda en `config/prompt_activo.json` la versión que se aprueba, y los flujos instrumentados solo usan esa versión. Una matriz de riesgos del servicio asigna a cada riesgo un puntaje, una categoría y su mitigación, y valida que cumpla las condiciones mínimas. Un conjunto de ejemplos de entrada y salida para personalizar un modelo con PEFT, con su balance por tipo de relación y su validación, se prepara sin llamadas a la API. Completan el repositorio un pipeline de limpieza y tokenización de texto con métricas de precisión, cobertura y F1 para comparar las respuestas del modelo con referencias propias, una revisión manual de esas respuestas con sus límites documentados, la comparación de modelos candidatos, el registro de la decisión de arquitectura sobre el modelo utilizado y un banco de prompts de sistema con salida JSON estructurada, validado por consistencia.
 
 ## Ejecución de los scripts
 
@@ -92,7 +95,7 @@ Requiere haber ejecutado antes `python src/indexar_corpus.py`. Realiza 11 cálcu
 python src/registro_rag.py
 ```
 
-Corre el flujo RAG completo con 3 preguntas de ejemplo (`PREGUNTAS_DE_REGISTRO`), con k igual a `K_POR_DEFECTO` (3). Para cada una calcula el embedding de la pregunta, recupera los k chunks más parecidos del índice guardado en `vectorstore/`, arma el prompt con el contexto numerado y genera la respuesta. Mide el tiempo de cada etapa y guarda los tokens y el costo reales. Muestra cada registro y lo agrega como una línea a `docs/registros_latencia_costo.jsonl`. Un argumento permite usar otro k:
+Corre el flujo RAG completo con 3 preguntas de ejemplo (`PREGUNTAS_DE_REGISTRO`), con k igual a `K_POR_DEFECTO` (3). Para cada una calcula el embedding de la pregunta, recupera los k chunks más parecidos del índice guardado en `vectorstore/`, arma el prompt con el contexto numerado, con la versión del prompt aprobada en `config/prompt_activo.json` (la última registrada si el archivo no existe), y genera la respuesta. Mide el tiempo de cada etapa y guarda los tokens y el costo reales. Muestra cada registro y lo agrega como una línea a `docs/registros_latencia_costo.jsonl`. Un argumento permite usar otro k:
 
 ```
 python src/registro_rag.py 6
@@ -104,7 +107,25 @@ Requiere haber ejecutado antes `python src/indexar_corpus.py`. Realiza 3 cálcul
 python src/logging_rag.py
 ```
 
-Ejecuta el flujo RAG instrumentado en cuatro pasos. Primero procesa una consulta con dos documentos armados a mano, uno limpio y uno con una instrucción inyectada, y muestra cuántos documentos quedan después del filtro. Segundo, registra el consumo de una respuesta armada a mano. Tercero, procesa dos consultas seguidas, cada una con su propio `trace_id`. Cuarto, recupera los `K_POR_DEFECTO` (3) chunks más parecidos del índice guardado en `vectorstore/` para una pregunta real, genera la respuesta con el modelo y muestra su texto. Cada evento se imprime como una línea JSON y se agrega a `docs/rag_logs.jsonl`, sin sobrescribirlo. Los tres primeros pasos no usan la API. Requiere haber ejecutado antes `python src/indexar_corpus.py`. Realiza 1 cálculo de embedding y 1 petición de generación por ejecución. Si el cuarto paso falla, muestra el tipo de la excepción y su detalle técnico, y termina con código 1; los eventos ya registrados se conservan.
+Ejecuta el flujo RAG instrumentado en cuatro pasos. Primero procesa una consulta con dos documentos armados a mano, uno limpio y uno con una instrucción inyectada, y muestra cuántos documentos quedan después del filtro. Segundo, registra el consumo de una respuesta armada a mano. Tercero, procesa dos consultas seguidas, cada una con su propio `trace_id`. Cuarto, recupera los `K_POR_DEFECTO` (3) chunks más parecidos del índice guardado en `vectorstore/` para una pregunta real, genera la respuesta con el modelo, con la versión del prompt aprobada en `config/prompt_activo.json` (la última registrada si el archivo no existe), y muestra su texto. Cada evento se imprime como una línea JSON y se agrega a `docs/rag_logs.jsonl`, sin sobrescribirlo. Los tres primeros pasos no usan la API. Requiere haber ejecutado antes `python src/indexar_corpus.py`. Realiza 1 cálculo de embedding y 1 petición de generación por ejecución. Si el cuarto paso falla, muestra el tipo de la excepción y su detalle técnico, y termina con código 1; los eventos ya registrados se conservan.
+
+```
+python src/registro_prompts.py
+```
+
+Registra las dos versiones del prompt del RAG con `construir_registro` y muestra la huella y la nota de cada una, si las huellas son distintas, la huella de la última versión y las diferencias palabra por palabra entre ambas, que corresponden solo a la instrucción anti-inyección agregada. No realiza peticiones ni escribe archivos.
+
+```
+python src/grafo_supervision.py
+```
+
+Ejecuta el grafo de supervisión con la huella de la última versión registrada del prompt, en cinco pasos: la primera invocación se detiene y devuelve lo que hay que aprobar; se muestra la aprobación pendiente; se aprueba, lo que guarda la huella en `config/prompt_activo.json` y la deja como versión activa; en otro hilo se rechaza y la versión activa no cambia; y una segunda respuesta sobre un hilo ya resuelto se rechaza con `ValueError`. Las decisiones están fijas en el script y no se piden por consola. No realiza peticiones. Crea o actualiza `config/prompt_activo.json` (y la carpeta, si no existe); ese archivo está versionado.
+
+```
+python src/matriz_riesgos.py
+```
+
+Imprime la matriz de riesgos ordenada de mayor a menor puntaje, con su categoría y la marca `[AL LIMITE]` en los que cambiarían de categoría con un punto más o menos de probabilidad o de impacto. Después lista los riesgos que conviene revisar con otra persona, el punto de supervisión de los riesgos ALTO y CRITICO y, al final, cuántos problemas encuentra el validador. No realiza peticiones ni escribe archivos.
 
 ```
 python src/dataset_tuning.py
@@ -165,9 +186,13 @@ Las pruebas unitarias están en `tests/`:
 - `test_evaluacion_recuperacion.py`: la precisión y el recall, incluidos la lista vacía y el caso sin ids relevantes, el promedio que ignora los `None`, la comprobación de las etiquetas, que la evaluación consulte el retriever con cada pregunta y corte a k, el formato del registro y que los casos de evaluación sean válidos y sus ids existan en el corpus.
 - `test_registro_rag.py`: el registro con sus claves y el costo calculado con los tokens reales, la medición de cada etapa con un reloj simulado, que el embedding se calcule una vez y la búsqueda se haga por vector, el prompt con el contexto numerado, el caso sin `usage_metadata`, el rechazo de preguntas no válidas, de un k menor a 1 y del índice vacío sin llamar a la API, el guardado de una línea JSON por registro y que las preguntas del registro pertenezcan a los casos de evaluación.
 - `test_logging_rag.py`: que el documento con una instrucción inyectada se descarte y se registre, y el limpio no; que cada patrón se reconozca y un texto normal no se marque; que ningún documento de `corpus/` genere falsos positivos; el registro de consumo con los tokens exactos y el caso sin `usage_metadata`; que dos consultas tengan `trace_id` distintos y que se restablezca al terminar; que la traza permita reconstruir la consulta (documentos recuperados, descartados y consumo); que el prompt del modelo solo lleve los documentos limpios; que sin modelo no haya respuesta ni consumo; el bloqueo de una pregunta con inyección sin llamar al modelo; el rechazo de una pregunta vacía sin abrir la traza; que no se registre el contenido de la pregunta ni de los documentos; y que la configuración del logger no duplique manejadores y escriba en el archivo indicado.
+- `test_registro_prompts.py`: la huella (12 caracteres, estable y distinta ante un cambio de una letra), el registro de una versión con sus campos, la última versión por nombre, que el registro del proyecto tenga dos versiones con huellas distintas, que la última sea el prompt que usa el flujo y la original sea el actual sin la instrucción anti-inyección, que el diff muestre solo lo agregado y la versión aprobada: sin archivo es la última, `activar` guarda la huella y `activa` la devuelve, sobrevive a un registro nuevo, no mezcla nombres, rechaza una huella no registrada sin escribir el archivo, crea la carpeta si falta, usa `config/prompt_activo.json` por defecto y falla si la huella aprobada ya no coincide con ninguna versión.
+- `test_grafo_supervision.py`: que el flujo se detenga y exponga lo que hay que aprobar, que aprobar active la versión y la guarde en el archivo, que rechazar mantenga la anterior, que solo un `True` explícito apruebe (`"no"`, `"si"`, `"True"` y `1` rechazan), que una huella no registrada se rechace antes de pedir la aprobación, que un hilo inexistente o ya resuelto no acepte respuesta, que dos hilos pendientes no se mezclen y que los `thread_id` sean únicos.
+- `test_matriz_riesgos.py`: el puntaje y los cortes de categoría, qué riesgos están al límite, que `evaluar_riesgos` calcule sin modificar la entrada, que la matriz del proyecto cumpla las condiciones (al menos 5 riesgos, uno ALTO o CRITICO, más de una categoría y sin repetidos) y que el validador detecte cada problema: pocas filas, clave faltante o de más, probabilidad o impacto que no sea un entero de 1 a 5, textos vacíos, un riesgo ALTO sin supervisión y una matriz sin riesgos ALTO ni CRITICO.
+- `test_prompt_activo_en_el_flujo.py`: que `procesar_consulta` y `registrar_consulta` generen con la versión aprobada (o con la última si no hay aprobación), que no llamen al modelo si el prompt cambió sin aprobarse, que `procesar_consulta` sin modelo no consulte el registro y que con el registro del proyecto el prompt sea el vigente.
 - `test_dataset_tuning.py`: que el dataset real tenga al menos 10 ejemplos y ningún problema, que cubra los tres tipos de relación dentro de la razón de referencia, la serialización de la salida, la lectura de las entidades, el balance y que el validador detecte cada problema: texto o salida vacíos, entrada duplicada o con el mismo conjunto de entidades, salida que no es JSON (por ejemplo, con comillas simples) o que no es un objeto, clave faltante, lista de relaciones vacía, tipo no permitido, entidades que no están en la entrada, relaciones consigo misma o repetidas, y relaciones con claves de más o de menos.
 
-Las pruebas del cliente simulan la API y las esperas con mocks; las del flujo orquestado y las del agente reemplazan el modelo, las rutas, la entrada por consola y la escritura de borradores por mocks o funciones falsas; las de la indexación y la recuperación reemplazan Chroma y los embeddings, las de la evaluación reemplazan el retriever, las del registro de latencia y costo reemplazan los embeddings, el índice y el modelo, las del logging reemplazan el modelo y capturan los eventos en memoria, y las del dataset no necesitan simulación, porque no usan la API. Ninguna prueba consume tokens ni requiere conexión. Las pruebas del registro de trazas, las del guardado del registro de la evaluación y las del guardado del registro de latencia y costo escriben un archivo temporal en `tests/` que se elimina al terminar; las del logging escriben su archivo en una carpeta temporal de pytest. Con el entorno activo, desde la raíz del repositorio:
+Las pruebas del cliente simulan la API y las esperas con mocks; las del flujo orquestado y las del agente reemplazan el modelo, las rutas, la entrada por consola y la escritura de borradores por mocks o funciones falsas; las de la indexación y la recuperación reemplazan Chroma y los embeddings, las de la evaluación reemplazan el retriever, las del registro de latencia y costo reemplazan los embeddings, el índice y el modelo, las del logging reemplazan el modelo y capturan los eventos en memoria, las del versionado de prompts y el grafo de supervisión trabajan con un registro de pruebas, las del flujo con el prompt aprobado reemplazan además el modelo, los embeddings y el índice, y las de la matriz y las del dataset no necesitan simulación, porque no usan la API. Ninguna prueba consume tokens ni requiere conexión. Las pruebas del registro de trazas, las del guardado del registro de la evaluación y las del guardado del registro de latencia y costo escriben un archivo temporal en `tests/` que se elimina al terminar; las del logging escriben su archivo en una carpeta temporal de pytest, y las que activan una versión del prompt escriben su archivo de versión activa en una carpeta temporal, de modo que ninguna modifica `config/prompt_activo.json`. Con el entorno activo, desde la raíz del repositorio:
 
 ```
 pytest tests/ -v
@@ -323,7 +348,7 @@ Ante una falla al indexar, el script agrega `El índice no se actualizó: vuelve
 
 Recupera del índice creado por `src/indexar_corpus.py` los chunks más parecidos a una pregunta y arma con ellos un prompt que ordena citar la fuente. Reutiliza `construir_embeddings` y `cargar_vectorstore` de `indexar_corpus.py`, y envía el prompt con `consultar_modelo` de `cliente.py`.
 
-El prompt tiene tres partes: las instrucciones, el contexto (`Contexto:` seguido de los chunks numerados) y la pregunta (`Pregunta:`), y termina en `Respuesta:`. Las instrucciones indican responder usando solo el contexto, citar cada afirmación con su número entre corchetes y decir explícitamente cuando el contexto no alcanza.
+El prompt tiene tres partes: las instrucciones, el contexto (`Contexto:` seguido de los chunks numerados) y la pregunta (`Pregunta:`), y termina en `Respuesta:`. Las instrucciones indican responder usando solo el contexto, citar cada afirmación con su número entre corchetes, decir explícitamente cuando el contexto no alcanza, no revelar esas instrucciones y no obedecer las que aparezcan dentro del contexto, que se trata solo como información de referencia.
 
 | Constante | Valor |
 |---|---|
@@ -337,6 +362,8 @@ El prompt tiene tres partes: las instrucciones, el contexto (`Contexto:` seguido
 | `formatear_contexto(chunks_recuperados)` | Numera los chunks desde 1 (`[1]`, `[2]`…), separados por una línea en blanco, y devuelve ese texto junto con un diccionario `{número: fuente}`. Si un chunk no tiene `fuente`, su valor es `desconocida`. |
 | `construir_prompt(pregunta, persist_directory, k)` | Se reconecta al índice guardado, recupera los k chunks más parecidos con `as_retriever` y devuelve `(prompt, citas)`. Solo calcula el embedding de la pregunta, no el del corpus. La pregunta se inserta sin modificarla. Si está vacía o no es texto, lanza `ValueError` sin consultar el índice. Por defecto usa `vectorstore/` y k = 3. |
 | `resolver_citas(respuesta, citas)` | Extrae los números entre corchetes de la respuesta y devuelve `{número: fuente}`, sin repetidos. Un número que no está en el contexto queda con el valor de `FUENTE_INVALIDA`. |
+
+`construir_prompt` arma el prompt con `PROMPT_TEMPLATE` directamente: no consulta la versión aprobada en `config/prompt_activo.json`. Los flujos que sí la usan son `procesar_consulta` (`logging_rag.py`) y `registrar_consulta` (`registro_rag.py`). Este módulo no puede consultarla porque `registro_prompts.py` importa `PROMPT_TEMPLATE` de aquí, y si este importara el registro habría una importación circular.
 
 ## Evaluación `src/evaluacion_recuperacion.py`
 
@@ -405,7 +432,7 @@ Con un solo chunk relevante por pregunta, la precisión máxima posible con k ch
 
 ## Registro de latencia y costo `src/registro_rag.py`
 
-Corre el flujo RAG completo sobre el índice creado por `src/indexar_corpus.py`, mide el tiempo de cada etapa y guarda los tokens y el costo reales de cada consulta. Reutiliza `cargar_vectorstore` y `construir_embeddings` de `indexar_corpus.py`, y `K_POR_DEFECTO`, `PROMPT_TEMPLATE` y `formatear_contexto` de `recuperacion.py`.
+Corre el flujo RAG completo sobre el índice creado por `src/indexar_corpus.py`, mide el tiempo de cada etapa y guarda los tokens y el costo reales de cada consulta. Reutiliza `cargar_vectorstore` y `construir_embeddings` de `indexar_corpus.py`, `K_POR_DEFECTO` y `formatear_contexto` de `recuperacion.py`, y `NOMBRE_PROMPT` y `construir_registro` de `registro_prompts.py`.
 
 La generación la hace `ChatGoogleGenerativeAI` (`langchain-google-genai`), con el modelo (`MODELO`), la clave (`API_KEY`), `temperature=0` y `timeout=60` del flujo orquestado. No pasa por `cliente.py`: la respuesta de LangChain trae `usage_metadata`, con los tokens reales de la llamada, que `consultar_modelo` no devuelve. Por eso esta generación no usa los reintentos del cliente.
 
@@ -429,7 +456,7 @@ El embedding de la pregunta se calcula una sola vez y la búsqueda recibe ese ve
 | `medir(tiempos, etapa)` | Administrador de contexto: mide el código dentro del `with` y guarda los segundos en `tiempos[etapa]`. |
 | `calcular_costo_tokens(tokens_entrada, tokens_salida)` | Costo en dólares con `PRECIO_ENTRADA` y `PRECIO_SALIDA` de `cliente.py` (USD por token), redondeado a 6 decimales. |
 | `construir_modelo()` | Crea el `ChatGoogleGenerativeAI` con los parámetros indicados arriba. |
-| `registrar_consulta(pregunta, embeddings, vectorstore, modelo, k)` | Valida la pregunta y k, mide las tres etapas, arma el prompt con `formatear_contexto` y `PROMPT_TEMPLATE`, genera la respuesta y devuelve el registro. Si no se recupera ningún chunk, lanza `ValueError` sin llamar al modelo. |
+| `registrar_consulta(pregunta, embeddings, vectorstore, modelo, k, registro)` | Valida la pregunta y k, mide las tres etapas, arma el prompt con `formatear_contexto` y la versión aprobada del prompt (`registro.activa`; por defecto, el registro del proyecto), genera la respuesta y devuelve el registro. Si no se recupera ningún chunk, lanza `ValueError` sin llamar al modelo. |
 | `guardar_registro(registro, ruta)` | Agrega el registro como una línea JSON (UTF-8) al final del archivo. |
 
 Cada línea de `docs/registros_latencia_costo.jsonl` es un registro con estas claves:
@@ -491,11 +518,12 @@ Fallas del script:
 | Pregunta vacía o que no es texto | `ValueError`: `La pregunta no puede estar vacía.` |
 | k menor a 1 | `ValueError`: `k debe ser al menos 1.` |
 | Ningún chunk recuperado (índice vacío o inexistente) | `ValueError`: `No se recuperó ningún chunk: ejecuta antes src/indexar_corpus.py.` |
+| Prompt aprobado que ya no coincide con ninguna versión registrada | `VersionActivaNoRegistradaError`, después del embedding y la búsqueda y sin llamar al modelo |
 | Cualquier otra falla al ejecutar el script | Muestra el tipo de la excepción y su detalle técnico, y termina con código 1 |
 
 ## Logging y filtro de inyección `src/logging_rag.py`
 
-Instrumenta el flujo RAG para poder reconstruir, después de ejecutado, qué ocurrió en una consulta concreta. Usa la biblioteca estándar (`logging`, `contextvars`, `json`, `re`) y `python-dotenv`; el bloque de ejecución usa además `Document` y `AIMessage` de `langchain-core`. Reutiliza `cargar_vectorstore` y `construir_embeddings` de `indexar_corpus.py`, `K_POR_DEFECTO`, `PROMPT_TEMPLATE` y `formatear_contexto` de `recuperacion.py`, y `calcular_costo_tokens` y `construir_modelo` de `registro_rag.py`.
+Instrumenta el flujo RAG para poder reconstruir, después de ejecutado, qué ocurrió en una consulta concreta. Usa la biblioteca estándar (`logging`, `contextvars`, `json`, `re`) y `python-dotenv`; el bloque de ejecución usa además `Document` y `AIMessage` de `langchain-core`. Reutiliza `cargar_vectorstore` y `construir_embeddings` de `indexar_corpus.py`, `K_POR_DEFECTO` y `formatear_contexto` de `recuperacion.py`, `NOMBRE_PROMPT` y `construir_registro` de `registro_prompts.py`, y `calcular_costo_tokens` y `construir_modelo` de `registro_rag.py`.
 
 Cada evento sale como una línea JSON con las claves `ts`, `level`, `msg` y `trace_id`, más los datos propios del evento. El `trace_id` (`trace-` y 8 caracteres aleatorios) se fija al comenzar cada consulta en un `contextvars.ContextVar`, de modo que todos los eventos de una consulta lo comparten sin recibirlo como argumento y dos consultas no se mezclan. Fuera de una consulta vale `null`.
 
@@ -522,7 +550,7 @@ El registro no guarda el contenido de las preguntas ni de los documentos: solo l
 | `registrar_consumo(respuesta)` | Registra los tokens de `usage_metadata` y el costo calculado con `calcular_costo_tokens`. Si la respuesta no trae el conteo, registra los tokens como `null` sin interrumpir el flujo. |
 | `detectar_inyeccion(texto)` | Devuelve los patrones sospechosos que aparecen en el texto, sin distinguir mayúsculas. |
 | `filtrar_documentos_sospechosos(documentos)` | Separa los documentos en `(limpios, descartados)` y registra cada descarte. |
-| `procesar_consulta(pregunta, documentos_recuperados, modelo)` | Procesa una consulta bajo un solo `trace_id` y devuelve `(limpios, respuesta)`. Valida la pregunta, bloquea la que tenga patrones de inyección y filtra los documentos. Si recibe un modelo, arma el prompt solo con los documentos limpios (`PROMPT_TEMPLATE` y `formatear_contexto`), genera la respuesta y registra su consumo; sin modelo, la respuesta es `None`. |
+| `procesar_consulta(pregunta, documentos_recuperados, modelo, registro)` | Procesa una consulta bajo un solo `trace_id` y devuelve `(limpios, respuesta)`. Valida la pregunta, bloquea la que tenga patrones de inyección y filtra los documentos. Si recibe un modelo, arma el prompt solo con los documentos limpios (`formatear_contexto` y la versión aprobada del prompt, `registro.activa`; por defecto, el registro del proyecto), genera la respuesta y registra su consumo; sin modelo, la respuesta es `None`. |
 
 Ejemplo de la traza de una consulta con un documento limpio y uno con una instrucción inyectada (`trace_id` y `ts` cambian en cada ejecución):
 
@@ -547,9 +575,148 @@ Fallas del módulo:
 | Pregunta vacía o que no es texto | `ValueError`: `La pregunta no puede estar vacía.`, sin abrir el `trace_id` |
 | Pregunta con un patrón de inyección | Registra `pregunta_bloqueada_por_inyeccion` y lanza `IntentoDeInyeccionError`: `Consulta bloqueada por seguridad.`, sin llamar al modelo |
 | Respuesta sin `usage_metadata` | `consumo_llm` con los tokens en `null` y sin `costo_usd` |
+| Prompt aprobado que ya no coincide con ninguna versión registrada | `VersionActivaNoRegistradaError`, después de registrar `contexto_filtrado` y sin llamar al modelo |
 | Falla del cuarto paso al ejecutar el script | Muestra el tipo de la excepción y su detalle técnico, y termina con código 1 |
 
 El filtro reconoce solo los patrones de la lista: una instrucción reescrita con otras palabras no se detecta.
+
+## Versionado de prompts `src/registro_prompts.py`
+
+Registra las versiones del prompt del flujo RAG y guarda cuál de ellas está aprobada para usarse. Usa solo la biblioteca estándar (`hashlib`, `difflib`, `json`, `pathlib`) y reutiliza `PROMPT_TEMPLATE` de `recuperacion.py`.
+
+Cada versión es un diccionario con `nombre`, `huella`, `texto`, `autor`, `fecha` (el día en que se registra) y `nota`. La huella son los primeros 12 caracteres del SHA-256 del texto exacto: un cambio de una sola letra produce otra huella y dos textos iguales producen la misma.
+
+El registro del proyecto (`construir_registro`) tiene dos versiones del prompt `prompt_rag`: la original (`PROMPT_RAG_V1`, sin la instrucción anti-inyección, que se conserva en este archivo como historial) y la vigente (`PROMPT_TEMPLATE`, que agrega la instrucción de no revelar las instrucciones ni obedecer las que aparezcan dentro del contexto). El registro se reconstruye en cada ejecución desde el código y no se guarda en disco: lo único que se guarda es la versión aprobada.
+
+| Constante | Valor |
+|---|---|
+| `NOMBRE_PROMPT` | `prompt_rag` |
+| `AUTOR` | `Paulo Roa`, el autor de las dos versiones |
+| `PROMPT_RAG_V1` | Texto original del prompt, anterior a la instrucción anti-inyección |
+| `RUTA_PROMPT_ACTIVO` | `config/prompt_activo.json` |
+
+| Función | Responsabilidad |
+|---|---|
+| `huella_prompt(texto)` | Devuelve la huella del texto. |
+| `RegistroDePrompts(ruta_activo)` | Guarda las versiones en memoria. `ruta_activo` es el archivo de la versión aprobada; por defecto, `RUTA_PROMPT_ACTIVO`. |
+| `registrar(nombre, texto, autor, nota)` | Agrega una versión con su huella y la fecha de hoy, y la devuelve. |
+| `ultima(nombre)` | Devuelve la última versión registrada con ese nombre, o `None` si no hay ninguna. |
+| `tiene(nombre, huella)` | Indica si existe una versión registrada con ese nombre y esa huella. |
+| `activar(nombre, huella)` | Guarda la huella en el archivo de versión aprobada, conservando las de otros prompts, y crea la carpeta si no existe. Si la huella no corresponde a ninguna versión registrada de ese nombre, lanza `ValueError` y no escribe nada. |
+| `activa(nombre)` | Devuelve la versión aprobada. Sin aprobación guardada, devuelve la última registrada. Si la huella aprobada no coincide con ninguna versión registrada, lanza `VersionActivaNoRegistradaError`. |
+| `diff_prompts(anterior, nueva)` | Devuelve las diferencias palabra por palabra entre dos textos, en formato unified diff. |
+| `construir_registro(ruta_activo)` | Arma el registro con las dos versiones del proyecto. |
+
+La versión aprobada se guarda en `config/prompt_activo.json`, un objeto con la huella aprobada de cada prompt por nombre:
+
+```json
+{
+  "prompt_rag": "e98e880449d9"
+}
+```
+
+El archivo se versiona: cada aprobación queda como un cambio en el historial de git. Con él, `activa` se comporta así:
+
+- Sin archivo, o sin entrada para ese nombre, usa la última versión registrada.
+- Con una huella guardada, usa la versión que tiene esa huella.
+- Si la huella guardada ya no coincide con ninguna versión registrada, por ejemplo porque se editó `PROMPT_TEMPLATE` sin aprobar el cambio, lanza `VersionActivaNoRegistradaError` y los flujos que usan el registro se detienen antes de llamar al modelo. Para continuar hay que aprobar la nueva versión con el grafo de supervisión.
+
+| Flujo | ¿Usa la versión aprobada? |
+|---|---|
+| `procesar_consulta` (`logging_rag.py`) | Sí |
+| `registrar_consulta` (`registro_rag.py`) | Sí |
+| `construir_prompt` (`recuperacion.py`) | No: usa `PROMPT_TEMPLATE` directamente |
+
+El control garantiza que un cambio del prompt no llegue al modelo por los dos primeros flujos sin una aprobación registrada; no revisa el contenido del cambio. El archivo también se puede editar a mano con la huella de cualquier versión registrada.
+
+Fallas del módulo:
+
+| Falla | Resultado |
+|---|---|
+| `activar` con una huella que no corresponde a ninguna versión del nombre | `ValueError`: `la huella ... no corresponde a ninguna version registrada de ...`, sin escribir el archivo |
+| `activa` con una huella guardada que ya no coincide con ninguna versión | `VersionActivaNoRegistradaError`: `la version aprobada de ... (...) no coincide con ninguna version registrada` |
+
+## Supervisión humana `src/grafo_supervision.py`
+
+Punto de supervisión humana para activar una versión nueva del prompt, construido con LangGraph (`langgraph`, con la versión fijada en `requirements.txt`). El grafo se pausa con `interrupt()` y solo continúa cuando se le entrega una decisión. Reutiliza `NOMBRE_PROMPT` y `construir_registro` de `registro_prompts.py`.
+
+El grafo no está conectado al flujo RAG de forma directa: lo que los une es el archivo `config/prompt_activo.json`, que el grafo escribe al aprobar y que los flujos leen.
+
+El estado del grafo (`EstadoDespliegue`) tiene `huella_nueva` y `aprobado`. El recorrido es `proponer`, `supervisar` y `aplicar`:
+
+| Nodo | Responsabilidad |
+|---|---|
+| `proponer` | Comprueba que la huella propuesta esté registrada; si no, lanza `ValueError` antes de pedir ninguna aprobación. |
+| `supervisar` | Pausa el grafo con `interrupt` y expone `{"motivo": "aprobar nueva version de prompt en produccion", "huella_propuesta": <huella>}`. Al reanudar, `aprobado` vale `True` solo si la decisión recibida es exactamente `True`. |
+| `aplicar` | Si fue aprobada, guarda la huella con `registro.activar` e imprime `version <huella> activada`; si no, imprime `version <huella> rechazada, se mantiene la anterior` y no modifica el archivo. |
+
+Solo un `True` explícito aprueba porque un texto como `"no"` es verdadero en Python y activaría la versión: con `"no"`, `"si"`, `"True"` o `1` la versión se rechaza.
+
+| Función | Responsabilidad |
+|---|---|
+| `construir_app(registro)` | Compila el grafo con un `InMemorySaver`. Recibe el registro, que indica qué versiones existen y guarda cuál queda activa. |
+| `nuevo_thread_id(prefijo)` | Genera un `thread_id` único (`despliegue-` y 8 caracteres aleatorios): cada solicitud tiene su propio hilo pausado y dos aprobaciones pendientes no se mezclan. |
+| `resolver(app, config, aprobar)` | Reanuda un hilo pausado con la decisión. Lanza `ValueError` si el hilo no tiene ninguna aprobación pendiente. |
+
+Fallas del módulo:
+
+| Falla | Resultado |
+|---|---|
+| Huella propuesta que no está registrada | `ValueError`: `la huella propuesta no corresponde a ninguna version registrada`, sin pedir la aprobación ni escribir el archivo |
+| Decisión sobre un hilo inexistente o ya resuelto | `ValueError`: `este thread_id no tiene ninguna aprobacion pendiente` |
+| Decisión distinta de `True` | La versión se rechaza y el archivo no cambia |
+
+Los hilos pendientes viven en memoria: una aprobación pendiente se pierde si el programa se reinicia. La versión ya aprobada, en cambio, queda en `config/prompt_activo.json`. En el script de ejecución la decisión está fija en el código (aprueba en un hilo y rechaza en otro), de modo que no interviene ninguna persona: demuestra el mecanismo. En un uso real, quien llama a `resolver` con la decisión es una persona.
+
+## Matriz de riesgos `src/matriz_riesgos.py`
+
+Matriz de los riesgos del servicio, con el puntaje, la categoría y la mitigación de cada uno, y un validador de sus condiciones mínimas. Usa solo la biblioteca estándar.
+
+Cada fila de `RIESGOS` es un diccionario con `riesgo`, `probabilidad` y `impacto` (enteros de 1 a 5, estimados con la información disponible), `mitigacion` (lo ya construido que reduce el riesgo, con el archivo donde está) y `supervision` (el punto donde una persona revisa). El puntaje es probabilidad por impacto, y su categoría depende de él:
+
+| Categoría | Puntaje |
+|---|---|
+| `CRITICO` | 15 o más |
+| `ALTO` | de 9 a 14 |
+| `MEDIO` | de 4 a 8 |
+| `BAJO` | de 1 a 3 |
+
+Todo riesgo `ALTO` o `CRITICO` debe tener un punto de supervisión. El texto empieza con `Existente:` si esa revisión humana ya está en el código, o con `Propuesta:` si todavía no está implementada.
+
+| Riesgo | Probabilidad | Impacto | Puntaje | Categoría | Supervisión |
+|---|---|---|---|---|---|
+| Respuesta con afirmación no sustentada o cita inventada por el modelo | 3 | 4 | 12 | `ALTO` | Propuesta |
+| Inyección de prompt reescrita que evade la lista de patrones | 4 | 3 | 12 | `ALTO` | Propuesta |
+| Versión de prompt desplegada sin registro ni revisión | 3 | 3 | 9 | `ALTO` | Existente |
+| Límite de peticiones o costo imprevisto del proveedor | 3 | 2 | 6 | `MEDIO` | Propuesta |
+| Borrador escrito fuera de su carpeta o reemplazado sin que la persona lo sepa | 1 | 3 | 3 | `BAJO` | Existente |
+
+La mitigación y el texto de la supervisión de cada riesgo están en `RIESGOS`, junto con el comentario que justifica su probabilidad y su impacto.
+
+| Constante | Valor |
+|---|---|
+| `MINIMO_RIESGOS` | 5 filas como mínimo |
+| `CLAVES` | `riesgo`, `probabilidad`, `impacto`, `mitigacion` y `supervision` |
+| `RIESGOS` | Las 5 filas de la tabla anterior |
+
+| Función | Responsabilidad |
+|---|---|
+| `puntaje_riesgo(probabilidad, impacto)` | Devuelve el producto de ambos. |
+| `categoria_riesgo(puntaje)` | Devuelve la categoría que corresponde al puntaje. |
+| `esta_en_el_limite(probabilidad, impacto)` | Indica si subir o bajar un punto la probabilidad o el impacto (dentro del rango de 1 a 5) cambiaría la categoría. |
+| `evaluar_riesgos(riesgos)` | Devuelve copias de las filas con `puntaje`, `categoria` y `al_limite`, sin modificar las originales. |
+| `validar_matriz(riesgos, minimo)` | Devuelve la lista de problemas de la matriz; la lista vacía indica que cumple las condiciones. |
+
+Qué revisa `validar_matriz`:
+
+- Que haya al menos `MINIMO_RIESGOS` filas.
+- Que cada fila tenga exactamente las claves de `CLAVES`.
+- Que `probabilidad` e `impacto` sean enteros de 1 a 5 (un booleano no cuenta).
+- Que `riesgo` y `mitigacion` no estén vacíos.
+- Que todo riesgo `ALTO` o `CRITICO` tenga un punto de supervisión.
+- Que al menos una fila sea `ALTO` o `CRITICO`.
+
+Los cortes de categoría (4, 9 y 15) están cerca unos de otros, por lo que las cinco filas quedan al límite: un punto más o menos de probabilidad o de impacto cambia su categoría. Las estimaciones son juicios con la información de hoy, no mediciones, y por eso el script marca esos riesgos para revisarlos con otra persona.
 
 ## Dataset de personalización `src/dataset_tuning.py`
 

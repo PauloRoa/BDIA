@@ -1,4 +1,4 @@
-Evidencia de la primera petición autenticada (U1.2, Bloque 4)
+Evidencia de la primera petición autenticada
 
 Fecha y hora: 17-10-2026, 16:45 (hora de Chile)
 Cliente HTTP: Postman

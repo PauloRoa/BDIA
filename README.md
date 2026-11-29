@@ -1,6 +1,6 @@
 # Proyecto BDIA
 
-Repositorio del proyecto de la especialización en IA avanzada (Skillnest / Accenture). A partir de la descripción de un negocio, genera el borrador del script de creación de una base de datos PostgreSQL nueva. Reúne un cliente para la API de Google Gemini con reintentos y registro de costo, un flujo orquestado con LangChain, un agente con herramientas, memoria y aprobación humana, y un flujo RAG con índice vectorial, recuperación con citas, evaluación y registro de latencia y costo, instrumentado con logging estructurado, registro de consumo y filtro de inyección de prompt. Incluye además el pipeline de texto con sus métricas, la comparación de modelos, el banco de prompts y un dataset de ejemplos validado para personalizar un modelo con PEFT.
+Repositorio del proyecto de la especialización en IA avanzada (Skillnest / Accenture). A partir de la descripción de un negocio, genera el borrador del script de creación de una base de datos PostgreSQL nueva. Reúne un cliente para la API de Google Gemini con reintentos y registro de costo, un flujo orquestado con LangChain, un agente con herramientas, memoria y aprobación humana, y un flujo RAG con índice vectorial, recuperación con citas, evaluación y registro de latencia y costo, instrumentado con logging estructurado, registro de consumo y filtro de inyección de prompt. Incluye además un registro de versiones del prompt del RAG con aprobación humana para activar una nueva, la matriz de riesgos del servicio, el pipeline de texto con sus métricas, la comparación de modelos, el banco de prompts y un dataset de ejemplos validado para personalizar un modelo con PEFT.
 
 El detalle técnico de cada módulo está en [docs/referencia_tecnica.md](docs/referencia_tecnica.md).
 
@@ -70,6 +70,9 @@ Con el entorno activo, desde la raíz del repositorio, cada comando se ejecuta c
 | `python src/evaluacion_recuperacion.py` | Mide la precisión y el recall de la recuperación con 11 preguntas etiquetadas y guarda el registro en `docs/` | 11 embeddings, sin generación |
 | `python src/registro_rag.py` | Mide la latencia de cada etapa del flujo RAG y los tokens y el costo reales con 3 preguntas; agrega 3 líneas a `docs/registros_latencia_costo.jsonl` | 3 embeddings y 3 peticiones de generación |
 | `python src/logging_rag.py` | Ejecuta el flujo RAG instrumentado: filtra un documento con una instrucción inyectada, registra el consumo de una respuesta de ejemplo, procesa dos consultas con `trace_id` distintos y responde una pregunta real; imprime cada evento como JSON y lo agrega a `docs/rag_logs.jsonl` | 1 embedding y 1 petición de generación |
+| `python src/registro_prompts.py` | Registra las dos versiones del prompt del RAG con su huella, indica si difieren, muestra cuál es la última y las palabras que cambiaron entre ambas | Ninguna |
+| `python src/grafo_supervision.py` | Simula la activación de una versión del prompt con un punto de supervisión humana: pausa el flujo, lo reanuda aprobando en una solicitud, lo que guarda esa versión en `config/prompt_activo.json`, y rechazando en otra, e intenta resolver dos veces la misma. La decisión la define el script, no se pide por consola | Ninguna |
+| `python src/matriz_riesgos.py` | Imprime la matriz de 5 riesgos con puntaje y categoría, los que están al límite de su categoría, la supervisión de los riesgos altos y los problemas que detecta el validador | Ninguna |
 | `python src/dataset_tuning.py` | Construye 16 ejemplos de relaciones entre entidades para personalizar un modelo con PEFT, muestra el balance por tipo de relación y valida el dataset | Ninguna |
 | `python src/evaluar_salidas.py` | Calcula precisión, cobertura y F1 de 20 respuestas frente a una referencia propia y guarda `docs/resultados_metricas.json` | 20 peticiones |
 | `python src/revision_manual.py` | Guarda la revisión manual de una muestra en `docs/revision_manual.json` | Ninguna |
@@ -83,6 +86,8 @@ Con el entorno activo, desde la raíz del repositorio, cada comando se ejecuta c
 - Los scripts con consumo de la API gastan tokens y varían entre ejecuciones, porque el modelo es generativo.
 - `agente_con_memoria.py` modifica `docs/trazas_agente.jsonl`, que está versionado como evidencia. Para conservar la original: `git restore docs/trazas_agente.jsonl`.
 - `logging_rag.py` agrega líneas a `docs/rag_logs.jsonl` en cada ejecución.
+- `grafo_supervision.py` guarda en `config/prompt_activo.json` la versión que se aprueba, y ese archivo está versionado. El estado del flujo, en cambio, vive en memoria: una aprobación pendiente se pierde si el programa se reinicia.
+- `logging_rag.py` y `registro_rag.py` generan con la versión del prompt aprobada en `config/prompt_activo.json`; si el archivo no existe, usan la última versión registrada.
 
 La ejecución de cada script, sus salidas y sus fallas están en la [referencia técnica](docs/referencia_tecnica.md).
 
@@ -101,6 +106,7 @@ pytest tests/ -v
 - `src/`: código fuente.
 - `corpus/`: documentos de buenas prácticas de modelado en PostgreSQL que se indexan.
 - `prompts/`: banco de prompts (`banco.py`), script de prueba de consistencia (`test_consistencia.py`) y su registro de resultados (`registro_resultados.json`).
+- `config/`: configuración que el código lee al ejecutarse. Contiene `prompt_activo.json`, la huella del prompt del RAG aprobada con el grafo de supervisión. Se versiona, de modo que cada aprobación queda en el historial de git.
 - `docs/`: documentación técnica (`referencia_tecnica.md`), evidencias y registros de las ejecuciones. El detalle de su contenido está en la referencia técnica. La carpeta `docs/borradores/`, donde el agente guarda los borradores aprobados, no se versiona.
 - `tests/`: pruebas unitarias (`test_*.py`).
 - `pytest.ini`: configuración de pytest; agrega `src/` a la ruta de importación para que las pruebas encuentren los módulos y limita la búsqueda de pruebas a `tests/`.
@@ -116,3 +122,6 @@ La carpeta `vectorstore/`, que genera `src/indexar_corpus.py`, no se versiona.
 - Las acciones de riesgo alto del agente requieren aprobación humana explícita y, sin respuesta a tiempo, se rechazan.
 - Los logs del flujo RAG registran la longitud de la pregunta y la cantidad de documentos, no su contenido.
 - Los documentos recuperados con patrones de inyección de prompt se descartan antes de llegar al modelo, y una pregunta con esos patrones se bloquea.
+- El prompt del RAG indica al modelo que no obedezca instrucciones que aparezcan dentro del contexto.
+- El grafo de supervisión solo activa una versión del prompt con una aprobación explícita; cualquier otra respuesta la rechaza.
+- `logging_rag.py` y `registro_rag.py` se detienen antes de llamar al modelo si el prompt cambió sin aprobarse. `recuperacion.py` lee el prompt directamente y no tiene ese control.
