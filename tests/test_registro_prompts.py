@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from consumir_gemini import MODELO
 from recuperacion import PROMPT_TEMPLATE
 from registro_prompts import (
     NOMBRE_PROMPT,
@@ -161,3 +162,16 @@ def test_el_registro_del_proyecto_acepta_su_ultima_version_como_activa(tmp_path)
     ultima = registro.ultima(NOMBRE_PROMPT)
     registro.activar(NOMBRE_PROMPT, ultima["huella"])
     assert registro.activa(NOMBRE_PROMPT) is ultima
+
+
+def test_registrar_guarda_el_modelo_con_que_se_valido_la_version():
+    registro = RegistroDePrompts()
+    con_modelo = registro.registrar("p", "texto", "autor", "nota", "modelo-x")
+    sin_modelo = registro.registrar("p", "texto dos", "autor", "nota")
+    assert con_modelo["modelo"] == "modelo-x"
+    assert sin_modelo["modelo"] is None
+
+
+def test_las_versiones_del_proyecto_registran_el_modelo_del_proyecto():
+    for version in construir_registro().versiones:
+        assert version["modelo"] == MODELO

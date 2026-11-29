@@ -1,5 +1,5 @@
 # registro_prompts.py
-# Registro de versiones del prompt del flujo RAG: huella del texto exacto, autor, fecha y nota.
+# Registro de versiones del prompt del flujo RAG: huella del texto exacto, autor, fecha, nota y modelo.
 
 import difflib
 import hashlib
@@ -7,6 +7,7 @@ import json
 from datetime import date
 from pathlib import Path
 
+from consumir_gemini import MODELO
 from recuperacion import PROMPT_TEMPLATE
 
 NOMBRE_PROMPT = "prompt_rag"
@@ -41,10 +42,10 @@ class RegistroDePrompts:
         self.versiones = []
         self.ruta_activo = Path(ruta_activo) if ruta_activo is not None else RUTA_PROMPT_ACTIVO
 
-    def registrar(self, nombre, texto, autor, nota):
+    def registrar(self, nombre, texto, autor, nota, modelo=None):
         version = {
             "nombre": nombre, "huella": huella_prompt(texto), "texto": texto,
-            "autor": autor, "fecha": str(date.today()), "nota": nota,
+            "autor": autor, "fecha": str(date.today()), "nota": nota, "modelo": modelo,
         }
         self.versiones.append(version)
         return version
@@ -96,10 +97,10 @@ def diff_prompts(anterior, nueva):
 def construir_registro(ruta_activo=None):
     """Registra las dos versiones del prompt del proyecto, de la más antigua a la vigente."""
     registro = RegistroDePrompts(ruta_activo)
-    registro.registrar(NOMBRE_PROMPT, PROMPT_RAG_V1, AUTOR, "version original")
+    registro.registrar(NOMBRE_PROMPT, PROMPT_RAG_V1, AUTOR, "version original", MODELO)
     registro.registrar(
         NOMBRE_PROMPT, PROMPT_TEMPLATE, AUTOR,
-        "agrega instruccion anti-inyeccion",
+        "agrega instruccion anti-inyeccion", MODELO,
     )
     return registro
 
