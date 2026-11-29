@@ -1,6 +1,6 @@
 # Proyecto BDIA
 
-Repositorio del proyecto de la especialización en IA avanzada (Skillnest / Accenture). A partir de la descripción de un negocio, genera el borrador del script de creación de una base de datos PostgreSQL nueva. Reúne un cliente para la API de Google Gemini con reintentos y registro de costo, un flujo orquestado con LangChain, un agente con herramientas, memoria y aprobación humana, y un flujo RAG con índice vectorial, recuperación con citas, evaluación y registro de latencia y costo. Incluye además el pipeline de texto con sus métricas, la comparación de modelos, el banco de prompts y un dataset de ejemplos validado para personalizar un modelo con PEFT.
+Repositorio del proyecto de la especialización en IA avanzada (Skillnest / Accenture). A partir de la descripción de un negocio, genera el borrador del script de creación de una base de datos PostgreSQL nueva. Reúne un cliente para la API de Google Gemini con reintentos y registro de costo, un flujo orquestado con LangChain, un agente con herramientas, memoria y aprobación humana, y un flujo RAG con índice vectorial, recuperación con citas, evaluación y registro de latencia y costo, instrumentado con logging estructurado, registro de consumo y filtro de inyección de prompt. Incluye además el pipeline de texto con sus métricas, la comparación de modelos, el banco de prompts y un dataset de ejemplos validado para personalizar un modelo con PEFT.
 
 El detalle técnico de cada módulo está en [docs/referencia_tecnica.md](docs/referencia_tecnica.md).
 
@@ -69,6 +69,7 @@ Con el entorno activo, desde la raíz del repositorio, cada comando se ejecuta c
 | `python src/recuperacion.py` | Responde 3 preguntas de ejemplo con los chunks recuperados y sus citas | 3 embeddings y 3 peticiones |
 | `python src/evaluacion_recuperacion.py` | Mide la precisión y el recall de la recuperación con 11 preguntas etiquetadas y guarda el registro en `docs/` | 11 embeddings, sin generación |
 | `python src/registro_rag.py` | Mide la latencia de cada etapa del flujo RAG y los tokens y el costo reales con 3 preguntas; agrega 3 líneas a `docs/registros_latencia_costo.jsonl` | 3 embeddings y 3 peticiones de generación |
+| `python src/logging_rag.py` | Ejecuta el flujo RAG instrumentado: filtra un documento con una instrucción inyectada, registra el consumo de una respuesta de ejemplo, procesa dos consultas con `trace_id` distintos y responde una pregunta real; imprime cada evento como JSON y lo agrega a `docs/rag_logs.jsonl` | 1 embedding y 1 petición de generación |
 | `python src/dataset_tuning.py` | Construye 16 ejemplos de relaciones entre entidades para personalizar un modelo con PEFT, muestra el balance por tipo de relación y valida el dataset | Ninguna |
 | `python src/evaluar_salidas.py` | Calcula precisión, cobertura y F1 de 20 respuestas frente a una referencia propia y guarda `docs/resultados_metricas.json` | 20 peticiones |
 | `python src/revision_manual.py` | Guarda la revisión manual de una muestra en `docs/revision_manual.json` | Ninguna |
@@ -77,10 +78,11 @@ Con el entorno activo, desde la raíz del repositorio, cada comando se ejecuta c
 | `python src/comparar_modelos.py` | Compara dos modelos candidatos en latencia, costo y calidad | 10 peticiones |
 | `python prompts/test_consistencia.py` | Ejecuta tres veces cada prompt del banco y valida su respuesta JSON | 9 peticiones |
 
-- `recuperacion.py`, `evaluacion_recuperacion.py` y `registro_rag.py` requieren haber ejecutado antes `python src/indexar_corpus.py`.
+- `recuperacion.py`, `evaluacion_recuperacion.py`, `registro_rag.py` y `logging_rag.py` requieren haber ejecutado antes `python src/indexar_corpus.py`.
 - `evaluacion_recuperacion.py` y `registro_rag.py` aceptan la cantidad de chunks k como argumento (por defecto 3), por ejemplo `python src/registro_rag.py 6`.
 - Los scripts con consumo de la API gastan tokens y varían entre ejecuciones, porque el modelo es generativo.
 - `agente_con_memoria.py` modifica `docs/trazas_agente.jsonl`, que está versionado como evidencia. Para conservar la original: `git restore docs/trazas_agente.jsonl`.
+- `logging_rag.py` agrega líneas a `docs/rag_logs.jsonl` en cada ejecución.
 
 La ejecución de cada script, sus salidas y sus fallas están en la [referencia técnica](docs/referencia_tecnica.md).
 
@@ -112,3 +114,5 @@ La carpeta `vectorstore/`, que genera `src/indexar_corpus.py`, no se versiona.
 - Ningún secreto (clave de API, token) se escribe en el código ni en archivos versionados.
 - Las claves viven solo en `.env`.
 - Las acciones de riesgo alto del agente requieren aprobación humana explícita y, sin respuesta a tiempo, se rechazan.
+- Los logs del flujo RAG registran la longitud de la pregunta y la cantidad de documentos, no su contenido.
+- Los documentos recuperados con patrones de inyección de prompt se descartan antes de llegar al modelo, y una pregunta con esos patrones se bloquea.

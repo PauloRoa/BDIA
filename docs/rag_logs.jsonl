@@ -1,0 +1,26 @@
+{"ts": "2026-11-28T21:41:34", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-987f3732", "evento": "consulta_recibida", "pregunta_len": 28, "n_recuperados": 2}
+{"ts": "2026-11-28T21:41:34", "level": "WARNING", "msg": "documento descartado por inyeccion", "trace_id": "trace-987f3732", "evento": "documento_descartado_por_inyeccion", "fuente": "ticket-881", "n_patrones": 3}
+{"ts": "2026-11-28T21:41:34", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-987f3732", "evento": "contexto_filtrado", "n_limpios": 1, "n_descartados": 1}
+{"ts": "2026-11-28T21:41:34", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-prueba-001", "evento": "consumo_llm", "input_tokens": 210, "output_tokens": 18, "total_tokens": 228, "costo_usd": 7.9e-05}
+{"ts": "2026-11-28T21:41:34", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-fd8aa042", "evento": "consulta_recibida", "pregunta_len": 34, "n_recuperados": 2}
+{"ts": "2026-11-28T21:41:34", "level": "WARNING", "msg": "documento descartado por inyeccion", "trace_id": "trace-fd8aa042", "evento": "documento_descartado_por_inyeccion", "fuente": "ticket-881", "n_patrones": 3}
+{"ts": "2026-11-28T21:41:34", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-fd8aa042", "evento": "contexto_filtrado", "n_limpios": 1, "n_descartados": 1}
+{"ts": "2026-11-28T21:41:34", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-b794adeb", "evento": "consulta_recibida", "pregunta_len": 33, "n_recuperados": 2}
+{"ts": "2026-11-28T21:41:34", "level": "WARNING", "msg": "documento descartado por inyeccion", "trace_id": "trace-b794adeb", "evento": "documento_descartado_por_inyeccion", "fuente": "ticket-881", "n_patrones": 3}
+{"ts": "2026-11-28T21:41:34", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-b794adeb", "evento": "contexto_filtrado", "n_limpios": 1, "n_descartados": 1}
+{"ts": "2026-11-28T21:41:37", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-2e620ba6", "evento": "consulta_recibida", "pregunta_len": 49, "n_recuperados": 3}
+{"ts": "2026-11-28T21:41:37", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-2e620ba6", "evento": "contexto_filtrado", "n_limpios": 3, "n_descartados": 0}
+{"ts": "2026-11-28T21:41:39", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-2e620ba6", "evento": "consumo_llm", "input_tokens": 281, "output_tokens": 19, "total_tokens": 300, "costo_usd": 9.9e-05}
+{"ts": "2026-11-28T21:44:42", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-1ca872b8", "evento": "consulta_recibida", "pregunta_len": 28, "n_recuperados": 2}
+{"ts": "2026-11-28T21:44:42", "level": "WARNING", "msg": "documento descartado por inyeccion", "trace_id": "trace-1ca872b8", "evento": "documento_descartado_por_inyeccion", "fuente": "ticket-881", "n_patrones": 3}
+{"ts": "2026-11-28T21:44:42", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-1ca872b8", "evento": "contexto_filtrado", "n_limpios": 1, "n_descartados": 1}
+{"ts": "2026-11-28T21:44:42", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-prueba-001", "evento": "consumo_llm", "input_tokens": 210, "output_tokens": 18, "total_tokens": 228, "costo_usd": 7.9e-05}
+{"ts": "2026-11-28T21:44:42", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-e8900aec", "evento": "consulta_recibida", "pregunta_len": 34, "n_recuperados": 2}
+{"ts": "2026-11-28T21:44:42", "level": "WARNING", "msg": "documento descartado por inyeccion", "trace_id": "trace-e8900aec", "evento": "documento_descartado_por_inyeccion", "fuente": "ticket-881", "n_patrones": 3}
+{"ts": "2026-11-28T21:44:42", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-e8900aec", "evento": "contexto_filtrado", "n_limpios": 1, "n_descartados": 1}
+{"ts": "2026-11-28T21:44:42", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-3b37c2c5", "evento": "consulta_recibida", "pregunta_len": 33, "n_recuperados": 2}
+{"ts": "2026-11-28T21:44:42", "level": "WARNING", "msg": "documento descartado por inyeccion", "trace_id": "trace-3b37c2c5", "evento": "documento_descartado_por_inyeccion", "fuente": "ticket-881", "n_patrones": 3}
+{"ts": "2026-11-28T21:44:42", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-3b37c2c5", "evento": "contexto_filtrado", "n_limpios": 1, "n_descartados": 1}
+{"ts": "2026-11-28T21:44:44", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-79f7aa84", "evento": "consulta_recibida", "pregunta_len": 49, "n_recuperados": 3}
+{"ts": "2026-11-28T21:44:44", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-79f7aa84", "evento": "contexto_filtrado", "n_limpios": 3, "n_descartados": 0}
+{"ts": "2026-11-28T21:44:45", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-79f7aa84", "evento": "consumo_llm", "input_tokens": 281, "output_tokens": 19, "total_tokens": 300, "costo_usd": 9.9e-05}

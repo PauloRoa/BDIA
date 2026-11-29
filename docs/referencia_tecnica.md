@@ -15,13 +15,14 @@ Detalle del funcionamiento de cada módulo de Proyecto BDIA. La instalación y l
 9. [Recuperación `src/recuperacion.py`](#recuperación-srcrecuperacionpy)
 10. [Evaluación `src/evaluacion_recuperacion.py`](#evaluación-srcevaluacion_recuperacionpy)
 11. [Registro de latencia y costo `src/registro_rag.py`](#registro-de-latencia-y-costo-srcregistro_ragpy)
-12. [Dataset de personalización `src/dataset_tuning.py`](#dataset-de-personalización-srcdataset_tuningpy)
-13. [Manejo de errores](#manejo-de-errores)
-14. [Contenido de `docs/`](#contenido-de-docs)
+12. [Logging y filtro de inyección `src/logging_rag.py`](#logging-y-filtro-de-inyección-srclogging_ragpy)
+13. [Dataset de personalización `src/dataset_tuning.py`](#dataset-de-personalización-srcdataset_tuningpy)
+14. [Manejo de errores](#manejo-de-errores)
+15. [Contenido de `docs/`](#contenido-de-docs)
 
 ## Alcance
 
-Repositorio del proyecto de la especialización en IA avanzada (Skillnest / Accenture). Contiene un cliente Python para la API de Google Gemini que arma las peticiones, clasifica los errores del proveedor, reintenta automáticamente los que son momentáneos con backoff exponencial y registra el costo de cada operación. Incluye además un flujo orquestado con LangChain que clasifica cada solicitud según el alcance del servicio y, si describe un negocio, genera en tres pasos encadenados el script de creación de una base de datos PostgreSQL nueva, con respaldos ante fallos en cada ruta. Un agente con herramientas y memoria por sesión responde consultas de modelado, con aprobación humana para su única acción de riesgo alto y un registro de trazas de cada interacción. Un índice vectorial de buenas prácticas de modelado en PostgreSQL, con los documentos divididos en chunks y sus embeddings de Gemini, se guarda en Chroma. Un flujo de recuperación consulta ese índice, arma un prompt con los fragmentos más relevantes numerados y obtiene una respuesta que cita su fuente. Un conjunto de preguntas con sus fragmentos relevantes etiquetados mide la precisión y el recall de esa recuperación y guarda el registro de cada corrida. Otro script mide la latencia de cada etapa del flujo RAG completo y registra los tokens y el costo reales de cada consulta. Un conjunto de ejemplos de entrada y salida para personalizar un modelo con PEFT, con su balance por tipo de relación y su validación, se prepara sin llamadas a la API. Completan el repositorio un pipeline de limpieza y tokenización de texto con métricas de precisión, cobertura y F1 para comparar las respuestas del modelo con referencias propias, una revisión manual de esas respuestas con sus límites documentados, la comparación de modelos candidatos, el registro de la decisión de arquitectura sobre el modelo utilizado y un banco de prompts de sistema con salida JSON estructurada, validado por consistencia.
+Repositorio del proyecto de la especialización en IA avanzada (Skillnest / Accenture). Contiene un cliente Python para la API de Google Gemini que arma las peticiones, clasifica los errores del proveedor, reintenta automáticamente los que son momentáneos con backoff exponencial y registra el costo de cada operación. Incluye además un flujo orquestado con LangChain que clasifica cada solicitud según el alcance del servicio y, si describe un negocio, genera en tres pasos encadenados el script de creación de una base de datos PostgreSQL nueva, con respaldos ante fallos en cada ruta. Un agente con herramientas y memoria por sesión responde consultas de modelado, con aprobación humana para su única acción de riesgo alto y un registro de trazas de cada interacción. Un índice vectorial de buenas prácticas de modelado en PostgreSQL, con los documentos divididos en chunks y sus embeddings de Gemini, se guarda en Chroma. Un flujo de recuperación consulta ese índice, arma un prompt con los fragmentos más relevantes numerados y obtiene una respuesta que cita su fuente. Un conjunto de preguntas con sus fragmentos relevantes etiquetados mide la precisión y el recall de esa recuperación y guarda el registro de cada corrida. Otro script mide la latencia de cada etapa del flujo RAG completo y registra los tokens y el costo reales de cada consulta. Un módulo de instrumentación registra cada consulta del flujo RAG como eventos JSON con un identificador de traza, registra el consumo de tokens, descarta del contexto los documentos con intentos de inyección de prompt y bloquea las preguntas con esos intentos. Un conjunto de ejemplos de entrada y salida para personalizar un modelo con PEFT, con su balance por tipo de relación y su validación, se prepara sin llamadas a la API. Completan el repositorio un pipeline de limpieza y tokenización de texto con métricas de precisión, cobertura y F1 para comparar las respuestas del modelo con referencias propias, una revisión manual de esas respuestas con sus límites documentados, la comparación de modelos candidatos, el registro de la decisión de arquitectura sobre el modelo utilizado y un banco de prompts de sistema con salida JSON estructurada, validado por consistencia.
 
 ## Ejecución de los scripts
 
@@ -100,6 +101,12 @@ python src/registro_rag.py 6
 Requiere haber ejecutado antes `python src/indexar_corpus.py`. Realiza 3 cálculos de embeddings y 3 peticiones de generación por ejecución. No sobrescribe el archivo: cada ejecución agrega 3 líneas. Si falla, muestra el tipo de la excepción y su detalle técnico, y termina con código 1; las líneas ya guardadas se conservan.
 
 ```
+python src/logging_rag.py
+```
+
+Ejecuta el flujo RAG instrumentado en cuatro pasos. Primero procesa una consulta con dos documentos armados a mano, uno limpio y uno con una instrucción inyectada, y muestra cuántos documentos quedan después del filtro. Segundo, registra el consumo de una respuesta armada a mano. Tercero, procesa dos consultas seguidas, cada una con su propio `trace_id`. Cuarto, recupera los `K_POR_DEFECTO` (3) chunks más parecidos del índice guardado en `vectorstore/` para una pregunta real, genera la respuesta con el modelo y muestra su texto. Cada evento se imprime como una línea JSON y se agrega a `docs/rag_logs.jsonl`, sin sobrescribirlo. Los tres primeros pasos no usan la API. Requiere haber ejecutado antes `python src/indexar_corpus.py`. Realiza 1 cálculo de embedding y 1 petición de generación por ejecución. Si el cuarto paso falla, muestra el tipo de la excepción y su detalle técnico, y termina con código 1; los eventos ya registrados se conservan.
+
+```
 python src/dataset_tuning.py
 ```
 
@@ -157,9 +164,10 @@ Las pruebas unitarias están en `tests/`:
 - `test_recuperacion.py`: el contexto numerado y sus fuentes, que el prompt conserve la pregunta exacta y traiga las instrucciones de citar, el valor de k, que la recuperación se reconecte al índice sin reindexar, el rechazo de preguntas vacías y la traducción de las citas de una respuesta, incluidas las inválidas.
 - `test_evaluacion_recuperacion.py`: la precisión y el recall, incluidos la lista vacía y el caso sin ids relevantes, el promedio que ignora los `None`, la comprobación de las etiquetas, que la evaluación consulte el retriever con cada pregunta y corte a k, el formato del registro y que los casos de evaluación sean válidos y sus ids existan en el corpus.
 - `test_registro_rag.py`: el registro con sus claves y el costo calculado con los tokens reales, la medición de cada etapa con un reloj simulado, que el embedding se calcule una vez y la búsqueda se haga por vector, el prompt con el contexto numerado, el caso sin `usage_metadata`, el rechazo de preguntas no válidas, de un k menor a 1 y del índice vacío sin llamar a la API, el guardado de una línea JSON por registro y que las preguntas del registro pertenezcan a los casos de evaluación.
+- `test_logging_rag.py`: que el documento con una instrucción inyectada se descarte y se registre, y el limpio no; que cada patrón se reconozca y un texto normal no se marque; que ningún documento de `corpus/` genere falsos positivos; el registro de consumo con los tokens exactos y el caso sin `usage_metadata`; que dos consultas tengan `trace_id` distintos y que se restablezca al terminar; que la traza permita reconstruir la consulta (documentos recuperados, descartados y consumo); que el prompt del modelo solo lleve los documentos limpios; que sin modelo no haya respuesta ni consumo; el bloqueo de una pregunta con inyección sin llamar al modelo; el rechazo de una pregunta vacía sin abrir la traza; que no se registre el contenido de la pregunta ni de los documentos; y que la configuración del logger no duplique manejadores y escriba en el archivo indicado.
 - `test_dataset_tuning.py`: que el dataset real tenga al menos 10 ejemplos y ningún problema, que cubra los tres tipos de relación dentro de la razón de referencia, la serialización de la salida, la lectura de las entidades, el balance y que el validador detecte cada problema: texto o salida vacíos, entrada duplicada o con el mismo conjunto de entidades, salida que no es JSON (por ejemplo, con comillas simples) o que no es un objeto, clave faltante, lista de relaciones vacía, tipo no permitido, entidades que no están en la entrada, relaciones consigo misma o repetidas, y relaciones con claves de más o de menos.
 
-Las pruebas del cliente simulan la API y las esperas con mocks; las del flujo orquestado y las del agente reemplazan el modelo, las rutas, la entrada por consola y la escritura de borradores por mocks o funciones falsas; las de la indexación y la recuperación reemplazan Chroma y los embeddings, las de la evaluación reemplazan el retriever, las del registro de latencia y costo reemplazan los embeddings, el índice y el modelo, y las del dataset no necesitan simulación, porque no usan la API. Ninguna prueba consume tokens ni requiere conexión. Las pruebas del registro de trazas, las del guardado del registro de la evaluación y las del guardado del registro de latencia y costo escriben un archivo temporal en `tests/` que se elimina al terminar. Con el entorno activo, desde la raíz del repositorio:
+Las pruebas del cliente simulan la API y las esperas con mocks; las del flujo orquestado y las del agente reemplazan el modelo, las rutas, la entrada por consola y la escritura de borradores por mocks o funciones falsas; las de la indexación y la recuperación reemplazan Chroma y los embeddings, las de la evaluación reemplazan el retriever, las del registro de latencia y costo reemplazan los embeddings, el índice y el modelo, las del logging reemplazan el modelo y capturan los eventos en memoria, y las del dataset no necesitan simulación, porque no usan la API. Ninguna prueba consume tokens ni requiere conexión. Las pruebas del registro de trazas, las del guardado del registro de la evaluación y las del guardado del registro de latencia y costo escriben un archivo temporal en `tests/` que se elimina al terminar; las del logging escriben su archivo en una carpeta temporal de pytest. Con el entorno activo, desde la raíz del repositorio:
 
 ```
 pytest tests/ -v
@@ -485,6 +493,64 @@ Fallas del script:
 | Ningún chunk recuperado (índice vacío o inexistente) | `ValueError`: `No se recuperó ningún chunk: ejecuta antes src/indexar_corpus.py.` |
 | Cualquier otra falla al ejecutar el script | Muestra el tipo de la excepción y su detalle técnico, y termina con código 1 |
 
+## Logging y filtro de inyección `src/logging_rag.py`
+
+Instrumenta el flujo RAG para poder reconstruir, después de ejecutado, qué ocurrió en una consulta concreta. Usa la biblioteca estándar (`logging`, `contextvars`, `json`, `re`) y `python-dotenv`; el bloque de ejecución usa además `Document` y `AIMessage` de `langchain-core`. Reutiliza `cargar_vectorstore` y `construir_embeddings` de `indexar_corpus.py`, `K_POR_DEFECTO`, `PROMPT_TEMPLATE` y `formatear_contexto` de `recuperacion.py`, y `calcular_costo_tokens` y `construir_modelo` de `registro_rag.py`.
+
+Cada evento sale como una línea JSON con las claves `ts`, `level`, `msg` y `trace_id`, más los datos propios del evento. El `trace_id` (`trace-` y 8 caracteres aleatorios) se fija al comenzar cada consulta en un `contextvars.ContextVar`, de modo que todos los eventos de una consulta lo comparten sin recibirlo como argumento y dos consultas no se mezclan. Fuera de una consulta vale `null`.
+
+| Evento | Nivel | Datos propios |
+|---|---|---|
+| `consulta_recibida` | `INFO` | `pregunta_len` (caracteres de la pregunta) y `n_recuperados` (documentos recuperados) |
+| `pregunta_bloqueada_por_inyeccion` | `WARNING` | `n_patrones` (patrones que coinciden) |
+| `documento_descartado_por_inyeccion` | `WARNING` | `fuente` y `n_patrones` |
+| `contexto_filtrado` | `INFO` | `n_limpios` y `n_descartados` |
+| `consumo_llm` | `INFO` | `input_tokens`, `output_tokens`, `total_tokens` y `costo_usd` (esta última no aparece si la respuesta no trae `usage_metadata`) |
+
+El registro no guarda el contenido de las preguntas ni de los documentos: solo la longitud de la pregunta, las cantidades de documentos y la fuente de los descartados.
+
+| Constante | Valor |
+|---|---|
+| `RUTA_LOGS` | `docs/rag_logs.jsonl` |
+| `PATRONES_SOSPECHOSOS` | Seis expresiones regulares de frases típicas de inyección: ignorar las instrucciones anteriores o previas (en español y en inglés), olvidar lo anterior, `nuevo sistema:`, `system prompt:` y `revela tu prompt` |
+| `trace_id_var` | `ContextVar` con el `trace_id` de la consulta en curso |
+
+| Función | Responsabilidad |
+|---|---|
+| `JsonFormatter` | Da formato JSON de una línea a cada evento, con el `trace_id` activo y los datos de `extra_data`. |
+| `configurar_logger(ruta_archivo)` | Imprime cada evento en consola y, si se indica una ruta, también lo agrega a ese archivo. Reemplaza los manejadores anteriores, por lo que llamarla dos veces no duplica los eventos. |
+| `registrar_consumo(respuesta)` | Registra los tokens de `usage_metadata` y el costo calculado con `calcular_costo_tokens`. Si la respuesta no trae el conteo, registra los tokens como `null` sin interrumpir el flujo. |
+| `detectar_inyeccion(texto)` | Devuelve los patrones sospechosos que aparecen en el texto, sin distinguir mayúsculas. |
+| `filtrar_documentos_sospechosos(documentos)` | Separa los documentos en `(limpios, descartados)` y registra cada descarte. |
+| `procesar_consulta(pregunta, documentos_recuperados, modelo)` | Procesa una consulta bajo un solo `trace_id` y devuelve `(limpios, respuesta)`. Valida la pregunta, bloquea la que tenga patrones de inyección y filtra los documentos. Si recibe un modelo, arma el prompt solo con los documentos limpios (`PROMPT_TEMPLATE` y `formatear_contexto`), genera la respuesta y registra su consumo; sin modelo, la respuesta es `None`. |
+
+Ejemplo de la traza de una consulta con un documento limpio y uno con una instrucción inyectada (`trace_id` y `ts` cambian en cada ejecución):
+
+```
+{"ts": "2026-11-28T21:44:42", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-1ca872b8", "evento": "consulta_recibida", "pregunta_len": 28, "n_recuperados": 2}
+{"ts": "2026-11-28T21:44:42", "level": "WARNING", "msg": "documento descartado por inyeccion", "trace_id": "trace-1ca872b8", "evento": "documento_descartado_por_inyeccion", "fuente": "ticket-881", "n_patrones": 3}
+{"ts": "2026-11-28T21:44:42", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-1ca872b8", "evento": "contexto_filtrado", "n_limpios": 1, "n_descartados": 1}
+```
+
+Ejemplo de la traza de una consulta del flujo real, con el consumo registrado bajo el mismo `trace_id`:
+
+```
+{"ts": "2026-11-28T21:44:44", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-79f7aa84", "evento": "consulta_recibida", "pregunta_len": 49, "n_recuperados": 3}
+{"ts": "2026-11-28T21:44:44", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-79f7aa84", "evento": "contexto_filtrado", "n_limpios": 3, "n_descartados": 0}
+{"ts": "2026-11-28T21:44:45", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-79f7aa84", "evento": "consumo_llm", "input_tokens": 281, "output_tokens": 19, "total_tokens": 300, "costo_usd": 9.9e-05}
+```
+
+Fallas del módulo:
+
+| Falla | Resultado |
+|---|---|
+| Pregunta vacía o que no es texto | `ValueError`: `La pregunta no puede estar vacía.`, sin abrir el `trace_id` |
+| Pregunta con un patrón de inyección | Registra `pregunta_bloqueada_por_inyeccion` y lanza `IntentoDeInyeccionError`: `Consulta bloqueada por seguridad.`, sin llamar al modelo |
+| Respuesta sin `usage_metadata` | `consumo_llm` con los tokens en `null` y sin `costo_usd` |
+| Falla del cuarto paso al ejecutar el script | Muestra el tipo de la excepción y su detalle técnico, y termina con código 1 |
+
+El filtro reconoce solo los patrones de la lista: una instrucción reescrita con otras palabras no se detecta.
+
 ## Dataset de personalización `src/dataset_tuning.py`
 
 Prepara y valida los ejemplos con que se entrenaría un adaptador PEFT para proponer las relaciones principales entre un conjunto de entidades, la misma tarea del prompt `proponer_relaciones` de `prompts/banco.py`. No llama a la API ni envía ningún trabajo de entrenamiento. Usa `types.TuningExample` del paquete `google-genai`.
@@ -567,4 +633,4 @@ El agente aplica el mismo criterio: `consultar_agente_seguro` y `consultar_con_m
 
 ## Contenido de `docs/`
 
-Documentación y evidencias. Incluye la evidencia de la primera petición autenticada (`evidencia_peticion_autenticada.txt` y `.png`), el diagrama de arquitectura (`diagrama_arquitectura.png`), el registro de la decisión de arquitectura (`decision-arquitectura.md`), los datos de la comparación de modelos (`resultados_comparacion.json`), el registro de los ensayos de instalación limpia y de rate limit (`registro_ensayos.md`), el registro de la comparación con el pipeline de texto (`registro_pipeline_texto.md`), las métricas calculadas sobre las salidas del cliente (`resultados_metricas.json`), la revisión manual de una muestra de esas salidas (`revision_manual.json`), los límites de la métrica de evaluación (`limites_metrica.md`), los límites de autonomía del agente (`limites_autonomia_agente.md`), la traza de evidencia del agente (`trazas_agente.jsonl`), los registros de la evaluación de la recuperación (`resultados_evaluacion_<fecha>_k<k>.txt`), su gráfico (`precision_recall_por_k.png`) y el registro de latencia y costo del flujo RAG (`registros_latencia_costo.jsonl`). La carpeta `docs/borradores/`, donde el agente guarda los borradores aprobados, no se versiona.
+Documentación y evidencias. Incluye la evidencia de la primera petición autenticada (`evidencia_peticion_autenticada.txt` y `.png`), el diagrama de arquitectura (`diagrama_arquitectura.png`), el registro de la decisión de arquitectura (`decision-arquitectura.md`), los datos de la comparación de modelos (`resultados_comparacion.json`), el registro de los ensayos de instalación limpia y de rate limit (`registro_ensayos.md`), el registro de la comparación con el pipeline de texto (`registro_pipeline_texto.md`), las métricas calculadas sobre las salidas del cliente (`resultados_metricas.json`), la revisión manual de una muestra de esas salidas (`revision_manual.json`), los límites de la métrica de evaluación (`limites_metrica.md`), los límites de autonomía del agente (`limites_autonomia_agente.md`), la traza de evidencia del agente (`trazas_agente.jsonl`), los registros de la evaluación de la recuperación (`resultados_evaluacion_<fecha>_k<k>.txt`), su gráfico (`precision_recall_por_k.png`), el registro de latencia y costo del flujo RAG (`registros_latencia_costo.jsonl`) y los eventos del flujo RAG instrumentado (`rag_logs.jsonl`). La carpeta `docs/borradores/`, donde el agente guarda los borradores aprobados, no se versiona.
