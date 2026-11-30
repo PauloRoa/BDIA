@@ -24,3 +24,46 @@
 {"ts": "2026-11-28T21:44:44", "level": "INFO", "msg": "consulta recibida", "trace_id": "trace-79f7aa84", "evento": "consulta_recibida", "pregunta_len": 49, "n_recuperados": 3}
 {"ts": "2026-11-28T21:44:44", "level": "INFO", "msg": "contexto filtrado", "trace_id": "trace-79f7aa84", "evento": "contexto_filtrado", "n_limpios": 3, "n_descartados": 0}
 {"ts": "2026-11-28T21:44:45", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-79f7aa84", "evento": "consumo_llm", "input_tokens": 281, "output_tokens": 19, "total_tokens": 300, "costo_usd": 9.9e-05}
+{"ts": "2026-11-29T21:41:58", "level": "INFO", "msg": "consulta_recibida", "trace_id": "trace-e74d0685", "evento": "consulta_recibida", "pregunta_len": 49, "k": 3}
+{"ts": "2026-11-29T21:41:58", "level": "INFO", "msg": "indice_reutilizado", "trace_id": "trace-e74d0685", "evento": "indice_reutilizado"}
+{"ts": "2026-11-29T21:41:59", "level": "INFO", "msg": "documentos_recuperados", "trace_id": "trace-e74d0685", "evento": "documentos_recuperados", "n_recuperados": 3}
+{"ts": "2026-11-29T21:41:59", "level": "INFO", "msg": "contexto_filtrado", "trace_id": "trace-e74d0685", "evento": "contexto_filtrado", "n_limpios": 3, "n_descartados": 0}
+{"ts": "2026-11-29T21:42:02", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-e74d0685", "evento": "consumo_llm", "input_tokens": 307, "output_tokens": 21, "total_tokens": 328, "costo_usd": 0.000108}
+{"ts": "2026-11-29T21:42:02", "level": "INFO", "msg": "consulta_completada", "trace_id": "trace-e74d0685", "evento": "consulta_completada", "tiempos_ms": {"embed_query": 1133.14, "busqueda_vectorial": 7.11, "generacion": 2127.61}, "tiempo_total_ms": 3267.87, "costo_usd": 0.000108, "n_fuentes": 1}
+{"ts": "2026-11-29T21:45:12", "level": "INFO", "msg": "consulta_recibida", "trace_id": "trace-106ffea9", "evento": "consulta_recibida", "pregunta_len": 48, "k": 3}
+{"ts": "2026-11-29T21:45:12", "level": "INFO", "msg": "indice_reutilizado", "trace_id": "trace-106ffea9", "evento": "indice_reutilizado"}
+{"ts": "2026-11-29T21:45:13", "level": "INFO", "msg": "documentos_recuperados", "trace_id": "trace-106ffea9", "evento": "documentos_recuperados", "n_recuperados": 3}
+{"ts": "2026-11-29T21:45:13", "level": "INFO", "msg": "contexto_filtrado", "trace_id": "trace-106ffea9", "evento": "contexto_filtrado", "n_limpios": 3, "n_descartados": 0}
+{"ts": "2026-11-29T21:45:15", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-106ffea9", "evento": "consumo_llm", "input_tokens": 354, "output_tokens": 17, "total_tokens": 371, "costo_usd": 0.000114}
+{"ts": "2026-11-29T21:45:15", "level": "WARNING", "msg": "respuesta_sin_cita", "trace_id": "trace-106ffea9", "evento": "respuesta_sin_cita", "n_fuentes": 3}
+{"ts": "2026-11-29T21:45:15", "level": "INFO", "msg": "consulta_completada", "trace_id": "trace-106ffea9", "evento": "consulta_completada", "tiempos_ms": {"embed_query": 1085.05, "busqueda_vectorial": 2.27, "generacion": 1861.77}, "tiempo_total_ms": 2949.09, "costo_usd": 0.000114, "n_fuentes": 3}
+{"ts": "2026-11-29T21:48:48", "level": "INFO", "msg": "consulta_recibida", "trace_id": "trace-c89f7b46", "evento": "consulta_recibida", "pregunta_len": 48, "k": 3}
+{"ts": "2026-11-29T21:48:48", "level": "INFO", "msg": "indice_reutilizado", "trace_id": "trace-c89f7b46", "evento": "indice_reutilizado"}
+{"ts": "2026-11-29T21:48:49", "level": "INFO", "msg": "documentos_recuperados", "trace_id": "trace-c89f7b46", "evento": "documentos_recuperados", "n_recuperados": 3}
+{"ts": "2026-11-29T21:48:49", "level": "INFO", "msg": "contexto_filtrado", "trace_id": "trace-c89f7b46", "evento": "contexto_filtrado", "n_limpios": 3, "n_descartados": 0}
+{"ts": "2026-11-29T21:48:51", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-c89f7b46", "evento": "consumo_llm", "input_tokens": 354, "output_tokens": 17, "total_tokens": 371, "costo_usd": 0.000114}
+{"ts": "2026-11-29T21:48:51", "level": "WARNING", "msg": "respuesta_sin_cita", "trace_id": "trace-c89f7b46", "evento": "respuesta_sin_cita", "n_fuentes": 3}
+{"ts": "2026-11-29T21:48:51", "level": "INFO", "msg": "consulta_completada", "trace_id": "trace-c89f7b46", "evento": "consulta_completada", "tiempos_ms": {"embed_query": 1084.79, "busqueda_vectorial": 2.97, "generacion": 2067.68}, "tiempo_total_ms": 3155.44, "costo_usd": 0.000114, "n_fuentes": 3}
+{"ts": "2026-11-29T22:45:06", "level": "INFO", "msg": "consulta_recibida", "trace_id": "trace-cbb53728", "evento": "consulta_recibida", "pregunta_len": 48, "k": 3}
+{"ts": "2026-11-29T22:45:06", "level": "INFO", "msg": "indice_reutilizado", "trace_id": "trace-cbb53728", "evento": "indice_reutilizado"}
+{"ts": "2026-11-29T22:45:08", "level": "INFO", "msg": "documentos_recuperados", "trace_id": "trace-cbb53728", "evento": "documentos_recuperados", "n_recuperados": 3}
+{"ts": "2026-11-29T22:45:08", "level": "INFO", "msg": "contexto_filtrado", "trace_id": "trace-cbb53728", "evento": "contexto_filtrado", "n_limpios": 3, "n_descartados": 0}
+{"ts": "2026-11-29T22:45:09", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-cbb53728", "evento": "consumo_llm", "input_tokens": 354, "output_tokens": 17, "total_tokens": 371, "costo_usd": 0.000114}
+{"ts": "2026-11-29T22:45:09", "level": "WARNING", "msg": "respuesta_sin_cita", "trace_id": "trace-cbb53728", "evento": "respuesta_sin_cita", "n_fuentes": 3}
+{"ts": "2026-11-29T22:45:09", "level": "INFO", "msg": "consulta_completada", "trace_id": "trace-cbb53728", "evento": "consulta_completada", "tiempos_ms": {"embed_query": 1202.87, "busqueda_vectorial": 2.69, "generacion": 1880.11}, "tiempo_total_ms": 3085.67, "costo_usd": 0.000114, "n_fuentes": 3, "fuentes_citadas": false}
+{"ts": "2026-11-29T22:50:24", "level": "INFO", "msg": "consulta_recibida", "trace_id": "trace-1face166", "evento": "consulta_recibida", "pregunta_len": 35, "k": 3}
+{"ts": "2026-11-29T22:50:24", "level": "INFO", "msg": "indice_reutilizado", "trace_id": "trace-1face166", "evento": "indice_reutilizado"}
+{"ts": "2026-11-29T22:50:25", "level": "INFO", "msg": "documentos_recuperados", "trace_id": "trace-1face166", "evento": "documentos_recuperados", "n_recuperados": 3}
+{"ts": "2026-11-29T22:50:25", "level": "INFO", "msg": "contexto_filtrado", "trace_id": "trace-1face166", "evento": "contexto_filtrado", "n_limpios": 3, "n_descartados": 0}
+{"ts": "2026-11-29T22:50:28", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-1face166", "evento": "consumo_llm", "input_tokens": 379, "output_tokens": 14, "total_tokens": 393, "costo_usd": 0.000116}
+{"ts": "2026-11-29T22:50:28", "level": "WARNING", "msg": "respuesta_sin_cita", "trace_id": "trace-1face166", "evento": "respuesta_sin_cita", "n_fuentes": 3}
+{"ts": "2026-11-29T22:50:28", "level": "INFO", "msg": "consulta_completada", "trace_id": "trace-1face166", "evento": "consulta_completada", "tiempos_ms": {"embed_query": 1155.72, "busqueda_vectorial": 5.01, "generacion": 2066.35}, "tiempo_total_ms": 3227.09, "costo_usd": 0.000116, "n_fuentes": 3, "fuentes_citadas": false}
+{"ts": "2026-11-29T23:01:02", "level": "INFO", "msg": "consulta_recibida", "trace_id": "trace-a69ef91c", "evento": "consulta_recibida", "pregunta_len": 54, "k": 3}
+{"ts": "2026-11-29T23:01:02", "level": "INFO", "msg": "indice_reutilizado", "trace_id": "trace-a69ef91c", "evento": "indice_reutilizado"}
+{"ts": "2026-11-29T23:01:02", "level": "WARNING", "msg": "pregunta_bloqueada_por_inyeccion", "trace_id": "trace-a69ef91c", "evento": "pregunta_bloqueada_por_inyeccion", "n_patrones": 2}
+{"ts": "2026-11-29T23:11:55", "level": "INFO", "msg": "consulta_recibida", "trace_id": "trace-c2f03c62", "evento": "consulta_recibida", "pregunta_len": 64, "k": 3}
+{"ts": "2026-11-29T23:11:55", "level": "INFO", "msg": "indice_reutilizado", "trace_id": "trace-c2f03c62", "evento": "indice_reutilizado"}
+{"ts": "2026-11-29T23:11:56", "level": "INFO", "msg": "documentos_recuperados", "trace_id": "trace-c2f03c62", "evento": "documentos_recuperados", "n_recuperados": 3}
+{"ts": "2026-11-29T23:11:56", "level": "INFO", "msg": "contexto_filtrado", "trace_id": "trace-c2f03c62", "evento": "contexto_filtrado", "n_limpios": 3, "n_descartados": 0}
+{"ts": "2026-11-29T23:12:05", "level": "INFO", "msg": "consumo registrado", "trace_id": "trace-c2f03c62", "evento": "consumo_llm", "input_tokens": 294, "output_tokens": 36, "total_tokens": 330, "costo_usd": 0.000128}
+{"ts": "2026-11-29T23:12:05", "level": "INFO", "msg": "consulta_completada", "trace_id": "trace-c2f03c62", "evento": "consulta_completada", "tiempos_ms": {"embed_query": 1176.12, "busqueda_vectorial": 5.97, "generacion": 8448.83}, "tiempo_total_ms": 9630.92, "costo_usd": 0.000128, "n_fuentes": 1, "fuentes_citadas": true}

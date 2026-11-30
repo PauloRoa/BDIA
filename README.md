@@ -1,6 +1,6 @@
 # Proyecto BDIA
 
-Repositorio del proyecto de la especialización en IA avanzada (Skillnest / Accenture). A partir de la descripción de un negocio, genera el borrador del script de creación de una base de datos PostgreSQL nueva. Reúne un cliente para la API de Google Gemini con reintentos y registro de costo, un flujo orquestado con LangChain, un agente con herramientas, memoria y aprobación humana, y un flujo RAG con índice vectorial, recuperación con citas, evaluación y registro de latencia y costo, instrumentado con logging estructurado, registro de consumo y filtro de inyección de prompt. Incluye además un registro de versiones del prompt del RAG con aprobación humana para activar una nueva, la matriz de riesgos del servicio, el pipeline de texto con sus métricas, la comparación de modelos, el banco de prompts y un dataset de ejemplos validado para personalizar un modelo con PEFT.
+Repositorio del proyecto de la especialización en IA avanzada (Skillnest / Accenture). A partir de la descripción de un negocio, genera el borrador del script de creación de una base de datos PostgreSQL nueva. Reúne un cliente para la API de Google Gemini con reintentos y registro de costo, un flujo orquestado con LangChain, un agente con herramientas, memoria y aprobación humana, y un flujo RAG con índice vectorial, recuperación con citas, evaluación y registro de latencia y costo, instrumentado con logging estructurado, registro de consumo y filtro de inyección de prompt. Un servicio de punta a punta (`src/servicio_rag.py`) reúne ese flujo en un único punto de entrada: reutiliza el índice guardado o lo crea si está vacío, indica la fuente de cada respuesta y registra cada consulta bajo un solo identificador de traza, con sus tiempos, tokens y costo. Incluye además un registro de versiones del prompt del RAG con aprobación humana para activar una nueva, la matriz de riesgos del servicio, el pipeline de texto con sus métricas, la comparación de modelos, el banco de prompts y un dataset de ejemplos validado para personalizar un modelo con PEFT.
 
 El detalle técnico de cada módulo está en [docs/referencia_tecnica.md](docs/referencia_tecnica.md).
 
@@ -70,6 +70,7 @@ Con el entorno activo, desde la raíz del repositorio, cada comando se ejecuta c
 | `python src/evaluacion_recuperacion.py` | Mide la precisión y el recall de la recuperación con 11 preguntas etiquetadas y guarda el registro en `docs/` | 11 embeddings, sin generación |
 | `python src/registro_rag.py` | Mide la latencia de cada etapa del flujo RAG y los tokens y el costo reales con 3 preguntas; agrega 3 líneas a `docs/registros_latencia_costo.jsonl` | 3 embeddings y 3 peticiones de generación |
 | `python src/logging_rag.py` | Ejecuta el flujo RAG instrumentado: filtra un documento con una instrucción inyectada, registra el consumo de una respuesta de ejemplo, procesa dos consultas con `trace_id` distintos y responde una pregunta real; imprime cada evento como JSON y lo agrega a `docs/rag_logs.jsonl` | 1 embedding y 1 petición de generación |
+| `python src/servicio_rag.py [pregunta]` | Servicio RAG de punta a punta: responde la pregunta con el índice guardado (lo crea si está vacío), bloquea las preguntas con inyección de prompt, descarta los documentos sospechosos, indica la fuente de la respuesta e imprime el `trace_id`; imprime cada evento como JSON y lo agrega a `docs/rag_logs.jsonl`. Sin argumento usa una pregunta de ejemplo | 1 embedding y 1 petición de generación; ninguna si la pregunta se bloquea; con el índice vacío, además un embedding por chunk |
 | `python src/registro_prompts.py` | Registra las dos versiones del prompt del RAG con su huella, indica si difieren, muestra cuál es la última y las palabras que cambiaron entre ambas | Ninguna |
 | `python src/grafo_supervision.py` | Simula la activación de una versión del prompt con un punto de supervisión humana: pausa el flujo, lo reanuda aprobando en una solicitud, lo que guarda esa versión en `config/prompt_activo.json`, y rechazando en otra, e intenta resolver dos veces la misma. La decisión la define el script, no se pide por consola | Ninguna |
 | `python src/matriz_riesgos.py` | Imprime la matriz de 5 riesgos con puntaje y categoría, los que están al límite de su categoría, la supervisión de los riesgos altos y los problemas que detecta el validador | Ninguna |
@@ -85,11 +86,30 @@ Con el entorno activo, desde la raíz del repositorio, cada comando se ejecuta c
 - `evaluacion_recuperacion.py` y `registro_rag.py` aceptan la cantidad de chunks k como argumento (por defecto 3), por ejemplo `python src/registro_rag.py 6`.
 - Los scripts con consumo de la API gastan tokens y varían entre ejecuciones, porque el modelo es generativo.
 - `agente_con_memoria.py` modifica `docs/trazas_agente.jsonl`, que está versionado como evidencia. Para conservar la original: `git restore docs/trazas_agente.jsonl`.
-- `logging_rag.py` agrega líneas a `docs/rag_logs.jsonl` en cada ejecución.
+- `logging_rag.py` agrega líneas a `docs/rag_logs.jsonl` en cada ejecución, y `servicio_rag.py`, en cada consulta.
 - `grafo_supervision.py` guarda en `config/prompt_activo.json` la versión que se aprueba, y ese archivo está versionado. El estado del flujo, en cambio, vive en memoria: una aprobación pendiente se pierde si el programa se reinicia.
-- `logging_rag.py` y `registro_rag.py` generan con la versión del prompt aprobada en `config/prompt_activo.json`; si el archivo no existe, usan la última versión registrada.
+- `logging_rag.py`, `registro_rag.py` y `servicio_rag.py` generan con la versión del prompt aprobada en `config/prompt_activo.json`; si el archivo no existe, usan la última versión registrada.
 
 La ejecución de cada script, sus salidas y sus fallas están en la [referencia técnica](docs/referencia_tecnica.md).
+
+## Servicio RAG
+
+`src/servicio_rag.py` es el punto de entrada para consultar el corpus. Con el entorno activo y la clave en `.env`, desde la raíz del repositorio:
+
+```
+python src/servicio_rag.py "¿Qué hace ON DELETE CASCADE en una clave foránea?"
+```
+
+Si el índice de `vectorstore/` no existe o está vacío, el servicio lo crea a partir de `corpus/` antes de responder; si ya existe, lo reutiliza. Para reindexar por separado: `python src/indexar_corpus.py`.
+
+La salida tiene, en este orden:
+
+- Los eventos de la consulta, uno por línea en JSON, con el mismo `trace_id`.
+- `Respuesta:` con el texto generado.
+- `Fuentes citadas:` con los documentos que la respuesta cita. Si el modelo no cita ninguno, la línea es `Fuentes consultadas (el modelo no citó ninguna):` con los documentos que recibió como contexto.
+- `trace_id:` con el identificador para buscar la consulta en `docs/rag_logs.jsonl`.
+
+Una pregunta con patrones de inyección de prompt se bloquea antes de calcular el embedding: el servicio imprime `Consulta bloqueada por seguridad.` y termina con código 0. Cualquier otra falla muestra el tipo de la excepción y su detalle técnico, y termina con código 1.
 
 ## Pruebas
 
@@ -123,5 +143,6 @@ La carpeta `vectorstore/`, que genera `src/indexar_corpus.py`, no se versiona.
 - Los logs del flujo RAG registran la longitud de la pregunta y la cantidad de documentos, no su contenido.
 - Los documentos recuperados con patrones de inyección de prompt se descartan antes de llegar al modelo, y una pregunta con esos patrones se bloquea.
 - El prompt del RAG indica al modelo que no obedezca instrucciones que aparezcan dentro del contexto.
+- Cada respuesta del servicio RAG indica la fuente que cita o, si el modelo no cita ninguna, los documentos consultados rotulados como no citados.
 - El grafo de supervisión solo activa una versión del prompt con una aprobación explícita; cualquier otra respuesta la rechaza.
-- `logging_rag.py` y `registro_rag.py` se detienen antes de llamar al modelo si el prompt cambió sin aprobarse. `recuperacion.py` lee el prompt directamente y no tiene ese control.
+- `logging_rag.py`, `registro_rag.py` y `servicio_rag.py` se detienen antes de llamar al modelo si el prompt cambió sin aprobarse. `recuperacion.py` lee el prompt directamente y no tiene ese control.

@@ -41,13 +41,16 @@ RIESGOS = [
     {"riesgo": "Respuesta con afirmación no sustentada o cita inventada por el modelo",
      "probabilidad": 3, "impacto": 4,
      "mitigacion": "Prompt con citas y resolver_citas, que marca las inexistentes (recuperacion.py); "
+                   "servicio_rag.py excluye las citas inexistentes de las fuentes, rotula como no citados "
+                   "los documentos consultados cuando no hay cita y registra cita_invalida y respuesta_sin_cita; "
                    "recuperación evaluada con precisión y recall (evaluacion_recuperacion.py)",
-     "supervision": "Propuesta: revisión humana de toda respuesta con FUENTE_INVALIDA antes de entregarla"},
+     "supervision": "Propuesta: revisión humana de toda respuesta con eventos cita_invalida o "
+                    "respuesta_sin_cita en rag_logs.jsonl antes de entregarla"},
     # Probabilidad 4: la lista tiene 6 patrones y basta reescribir la frase para evadirla.
     # Impacto 3: el RAG no maneja datos sensibles ni ejecuta acciones; altera la respuesta.
     {"riesgo": "Inyección de prompt reescrita que evade la lista de patrones",
      "probabilidad": 4, "impacto": 3,
-     "mitigacion": "Filtro de patrones y bloqueo con registro (logging_rag.py); "
+     "mitigacion": "Filtro de patrones y bloqueo con registro (logging_rag.py, aplicados también en servicio_rag.py); "
                    "instrucción anti-inyección en PROMPT_TEMPLATE",
      "supervision": "Propuesta: revisión humana periódica de los eventos *_por_inyeccion de rag_logs.jsonl"},
     # Probabilidad 3: recuperacion.py sigue leyendo PROMPT_TEMPLATE directamente y el archivo de
@@ -56,15 +59,15 @@ RIESGOS = [
     {"riesgo": "Versión de prompt desplegada sin registro ni revisión",
      "probabilidad": 3, "impacto": 3,
      "mitigacion": "Registro de versiones con huella y diff (registro_prompts.py); aprobación humana "
-                   "que guarda la versión activa (grafo_supervision.py); logging_rag.py y registro_rag.py "
-                   "solo usan esa versión y se detienen si el prompt cambió sin aprobación",
+                   "que guarda la versión activa (grafo_supervision.py); logging_rag.py, registro_rag.py y "
+                   "servicio_rag.py solo usan esa versión y se detienen si el prompt cambió sin aprobación",
      "supervision": "Existente: aprobación humana en grafo_supervision.py"},
     # Probabilidad 3: en el ensayo de rate limit (docs/registro_ensayos.md) el 429 apareció cerca
     # de la petición 17. Impacto 2: cada consulta cuesta centavos y el cliente reintenta.
     {"riesgo": "Límite de peticiones o costo imprevisto del proveedor",
      "probabilidad": 3, "impacto": 2,
      "mitigacion": "Reintento con espera creciente (cliente.py); "
-                   "registro de costo por consulta (registro_rag.py)",
+                   "registro de costo por consulta (registro_rag.py y consulta_completada en servicio_rag.py)",
      "supervision": "Propuesta: revisar el costo y los reintentos registrados antes de repetir "
                     "ensayos con muchas peticiones"},
     # Probabilidad 1: el nombre solo admite letras, números y guion bajo.
